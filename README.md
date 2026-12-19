@@ -2,7 +2,7 @@
 
 ### A modern PDF reading experience for Windows.
 
-A desktop PDF reader designed to make reading, organizing, and working with PDF documents more comfortable.
+A desktop PDF reader designed to make reading, organizing, and reading on your gadgets more comfortable.
 
 
 
