@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Resize</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0b0d;cursor:col-resize;user-select:none;-webkit-user-select:none}
+/* the gap between two cards: a small grip that lights up when you reach for it */
+#l{position:absolute;left:50%;top:50%;width:3px;height:34px;margin:-17px 0 0 -1.5px;border-radius:3px;background:#ffffff14;transition:background .15s,height .15s,margin .15s,width .15s,margin-left .15s}
+body:hover #l,body.drag #l{background:#b69df8;height:64px;margin-top:-32px}
+body.col{cursor:row-resize}
+body.col #l{width:34px;height:3px;margin:-1.5px 0 0 -17px}
+body.col:hover #l,body.col.drag #l{width:64px;height:3px;margin:-1.5px 0 0 -32px}
+</style></head>
+<body title="Drag to resize · double-click for equal sizes"><div id="l"></div>
+<script>
+(function () {
+  var i = +new URLSearchParams(location.search).get('i') || 0, down = false;
+  addEventListener('mousedown', function (e) { if (e.button) return; down = true; document.body.classList.add('drag'); splitbar.drag('start', i, e.screenX, e.screenY); e.preventDefault(); });
+  addEventListener('mousemove', function (e) { if (down) splitbar.drag('move', i, e.screenX, e.screenY); });
+  function up() { if (!down) return; down = false; document.body.classList.remove('drag'); splitbar.drag('end', i, 0, 0); }
+  addEventListener('mouseup', up); addEventListener('blur', up);
+  addEventListener('dblclick', function () { splitbar.drag('reset', i, 0, 0); });
+  splitbar.onDir(function (dir) { document.body.classList.toggle('col', dir === 'col'); });
+})();
+</script></body></html>

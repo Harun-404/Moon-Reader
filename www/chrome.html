@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="dark">
+<title>Moon Reader toolbar</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="tabstrip.css"><link rel="stylesheet" href="chrome.css">
+</head>
+<body class="chromeHost">
+<div id="bar"></div>
+<!-- last in the page on purpose: a later no-drag region wins over the toolbar's drag region, so these buttons stay clickable -->
+<div id="winctl">
+  <button class="wcBtn" id="wcMin" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 11 11"><path d="M1.5 5.5h8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg></button>
+  <button class="wcBtn" id="wcMax" title="Maximize" aria-label="Maximize"><svg class="wcSq" viewBox="0 0 11 11"><rect x="1.5" y="1.5" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.1" fill="none"/></svg><svg class="wcSq2" viewBox="0 0 11 11" hidden><rect x="1" y="2.8" width="7.2" height="7.2" rx="1" stroke="currentColor" stroke-width="1.1" fill="none"/><path d="M3 2.8V1.5h6.5v6.5H8.2" stroke="currentColor" stroke-width="1.1" fill="none"/></svg></button>
+  <button class="wcBtn close" id="wcClose" title="Close" aria-label="Close"><svg viewBox="0 0 11 11"><path d="M1.5 1.5l8 8M9.5 1.5l-8 8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg></button>
+</div>
+<script src="chrome.js"></script>
+</body></html>

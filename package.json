@@ -1,0 +1,78 @@
+{
+  "name": "moon-reader",
+  "productName": "Moon Reader",
+  "version": "5.12.0",
+  "description": "PDF reader for Windows: highlight, pen, text notes, dark reading mode, autosave.",
+  "main": "main.js",
+  "author": "Moon Reader",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --import ./tests/polyfills.mjs --test \"tests/*.test.mjs\" \"tests/*.test.js\"",
+    "test:e2e": "playwright test",
+    "pack": "electron-builder --win dir --x64 --publish never",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "electron": "^42.4.0",
+    "electron-builder": "^26.12.1"
+  },
+  "build": {
+    "appId": "com.moonreader.app",
+    "productName": "Moon Reader",
+    "copyright": "Moon Reader",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "www/**/*",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "asar": true,
+    "compression": "normal",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Moon Reader",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "artifactName": "Moon-Reader-Setup-${version}.${ext}",
+      "include": "build/installer.nsh"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Harun-404",
+        "repo": "Moon-Reader"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

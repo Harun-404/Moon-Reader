@@ -1,0 +1,33 @@
+/* The one shared toolbar shown while PDFs are side by side (see src/tabs.js and chrome.js). It is only the toolbar and the window buttons:
+   every pane keeps its own tab strip, drawn by the pane itself (tabstrip.css). */
+html,body{background:#0b0b0d}
+body.chromeHost{--bg:#0b0b0d}   /* the toolbar, the gaps between panes and the window edge are one dark frame; the panes are lighter cards on it */
+body.chromeHost{padding-top:0;box-sizing:border-box;overflow:hidden}
+body.chromeHost #bar{padding-right:134px;flex:none;height:auto}   /* its real height, wrapped or not: never squeezed to the height of the view it is in (it could then never say it needs more room) */
+/* The Library of a lone PDF replaces the toolbar (the window buttons stay); with several panes it only dims it. */
+body.chromeHost:not(.multi) #bar.dim{visibility:hidden}   /* the window buttons sit in the toolbar's own row */
+#bar.dim>:not(#homeBtn){opacity:.45;pointer-events:none}
+
+/* ---- shared toolbar: three zones (file | page and markup | view and save) ---- */
+body.chromeHost #bar{gap:6px;padding-top:6px;padding-bottom:6px;row-gap:6px}
+#bar>.sp{align-self:stretch;-webkit-app-region:drag}
+#bar .pill{height:32px;padding:0 3px;gap:2px;border-radius:10px;background:#ffffff0a}
+#bar .grp{gap:2px}
+#bar .b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;min-width:28px;padding:0 7px;border-color:transparent;background:transparent}
+#bar .b:hover:not(:disabled){background:#ffffff14}
+#bar .b.on{background:#b69df826}
+#bar #tools .b.on{background:transparent}   /* the sliding highlight marks the tool */
+#bar .b:disabled{opacity:.35}
+#bar #pg{border-color:transparent}
+#bar #pgn{padding-right:7px;font-size:12.5px}
+#bar #inkPill{gap:10px;padding:0 10px}
+#bar #swatches{gap:8px}
+#bar #range{width:72px}
+#bar #status{width:104px;justify-content:flex-end}
+#bar #save{padding:0 14px;font-weight:600;background:var(--accent);color:#1a1424}
+#bar #save:hover:not(:disabled){background:#c7b3fb}
+#bar #save:disabled{background:#ffffff0a;color:var(--muted);opacity:.6}
+#bar .sw{box-shadow:inset 0 0 0 1px #ffffff55}   /* keeps the black swatch visible on the dark toolbar */
+
+/* Under the Library view: nothing here may drag the window. */
+html.covered,html.covered *{-webkit-app-region:no-drag!important}

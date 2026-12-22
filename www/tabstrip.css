@@ -1,0 +1,83 @@
+/* The tab strip lives inside the page, so the sidebar can run the full height of the window beside it. */
+body{box-sizing:border-box}
+#bar{padding-right:10px}
+#shelfBar{padding:6px 140px 14px 28px}   /* right side stays clear of the window buttons (this rule used to drop it to 28px, so Select sat right under them) */
+#bar,#shelfBar{-webkit-app-region:no-drag}
+/* The strip is a window-drag area, so it stops short of the minimise / maximise / close buttons (3 x 42px): a drag area is handled by the OS before the page sees the click,
+   and with several tabs every tab's strip adds one, so nothing may be dragged underneath the buttons. */
+#strip{position:fixed;top:0;left:0;right:132px;height:36px;box-sizing:border-box;z-index:15;display:flex;justify-content:center;align-items:center;padding:0 16px;user-select:none;font-size:12px;-webkit-app-region:drag}
+#strip.slide{transition:left calc(.35s*var(--am,1)) ease}
+#tabList{display:flex;gap:4px;min-width:0;padding:2px 0;overflow:hidden}
+.tab{display:flex;align-items:center;flex:0 1 210px;width:210px;min-width:28px;height:28px;border-radius:10px;cursor:pointer;color:#a5a2b0;container-type:inline-size;-webkit-app-region:no-drag}
+.tab:hover{background:#ffffff0d;color:#e8e6ee}
+.tab.on{background:#2b2a31;color:#e8e6ee;box-shadow:inset 0 2px #b69df8,inset 0 0 0 1px #ffffff12}
+.tab span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:10px}
+.tab button,#tabAdd{display:flex;align-items:center;justify-content:center;flex:none;border:0;padding:0;background:none;color:#8d8b97;cursor:pointer;-webkit-app-region:no-drag}
+.tab button{width:20px;height:20px;margin-right:4px;border-radius:6px}
+#tabAdd{width:28px;height:28px;border-radius:50%;margin-left:4px;font-size:18px}
+.tab button:hover,#tabAdd:hover{background:#ffffff14;color:#e8e6ee}
+@container (max-width:90px){.tab:not(.on) button{display:none}}
+.tab.flash{animation:tabflash .55s ease-out 2}
+@keyframes tabflash{35%{background:#b69df866;box-shadow:0 0 0 2px #b69df8,0 0 12px #b69df8}}
+.wcSq2{display:none}
+#shelfBar #shelfSearchW{flex:1 1 150px;min-width:130px}
+html[data-boot] :is(#home,#home[hidden],#strip,#view){transition:none!important}
+
+/* Side by side, the way Obsidian does it: every pane keeps its own tab strip along its top edge (flat tabs, left-aligned, the open one joined to the page below it),
+   but not a toolbar or window buttons: the one shared toolbar (chrome.html) sits above all the panes, and works on the pane you last clicked.
+   That pane's open tab is the bright one with the accent line; the open tab of the other panes is dimmer. */
+body.split #winctl,body.split #bar{display:none}
+/* A PDF page never has a toolbar of its own, alone or side by side: the shared one (chrome.html) is the only toolbar. */
+body:not(.chromeHost) #bar{display:none!important}
+body.split:not(.multi)::after{display:none}   /* one pane alone: no frame around it */
+@keyframes wcIn{from{opacity:0}}
+body.split #strip{right:0;justify-content:flex-start;align-items:flex-end;padding:0 calc(var(--pinw,0px) + 8px) 0 8px;-webkit-app-region:no-drag;background:#17161b;border-bottom:1px solid #ffffff0d}
+body.split #tabList{height:100%;align-items:flex-end;gap:3px;padding:0}
+body.split .tab{flex:0 1 190px;width:190px;height:29px;border-radius:9px 9px 0 0;color:#7f7d8a;transition:background .15s,color .15s}
+body.split .tab:hover{background:#ffffff0a;color:#e8e6ee}
+body.split .tab.on{background:#0d0d10;color:#a9a6b5;box-shadow:none}
+body.split.activePane .tab.on{color:#f0eef6;box-shadow:inset 0 2px var(--accent)}
+body.split #tabAdd{align-self:flex-end;margin:0 0 1.5px 4px;width:26px;height:26px;border-radius:8px}
+/* the pane you are working in gets a thin accent outline all round; the others stay quiet */
+body.split::after{content:"";position:fixed;inset:0;border-radius:10px;box-shadow:inset 0 0 0 1px transparent;pointer-events:none;z-index:900;transition:box-shadow .15s}
+body.split.activePane::after{box-shadow:inset 0 0 0 1px #b69df847}
+
+/* while a tab is being dragged out of the strip */
+html.tabDragging,html.tabDragging *{cursor:grabbing!important}
+
+/* One window (not side by side): the toolbar is the top row and the tab strip sits UNDER it, always, in the page flow, so nothing moves up or down when the
+   Library opens or closes. The Library simply covers both. */
+body.split{padding-top:36px}   /* side by side: each pane's strip is pinned to its top edge and the page starts below it */
+body:not(.split){padding-top:0}
+/* --bar-top: how far the toolbar sits down from the top edge of the window (try 5px ... 9px). Its height follows its buttons, so it stays slim. */
+body:not(.split){--bar-top:7px}
+body:not(.split) #bar{padding:var(--bar-top) 134px 3px 10px;min-height:0;gap:4px;-webkit-app-region:drag;order:0}
+body:not(.split) #bar .b{padding:0 6px}
+@media (min-width:1500px){body:not(.split) #bar{flex-wrap:nowrap}}   /* wide enough: one row, so Save never drops to a second line */
+body:not(.split) #strip{position:relative;order:1;flex:none;left:0!important;right:auto;width:auto;z-index:auto;-webkit-app-region:no-drag;padding-top:2px;height:34px}
+body:not(.split) #wrap{order:2}
+#shelfMain{padding-top:14px}
+#strip{z-index:auto}
+
+/* Side by side the strip never slides sideways: it stays at its pane's top-left, and fades in with the Library's exit (see hideHome in app.mjs). */
+body.split #strip,body.split #strip.slide{left:0!important;transition:none}
+
+/* Frosted glass is the costliest thing to move: while the shelf slides, its sidebar / widgets bar use their (almost opaque) plain colour. */
+body.slide #sb,body.slide #wd{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* The Library view (side by side; ?shelf=1, see src/tabs.js openShelf): a transparent, window-sized page that holds nothing but the shelf. The panes show through
+   around it while it slides in and out. */
+html.shelfHost,html.shelfHost body,body.shelfHost #wrap{background:transparent!important}
+body.shelfHost #bar,body.shelfHost #strip,body.shelfHost #view{display:none!important}
+
+/* One pane alone: its tabs sit in the middle. Side by side (body.multi) they stay at the left of each pane. */
+body.split:not(.multi) #strip{justify-content:center}
+
+/* Drag the window by its top strips, like other apps: the Library's top bar and a lone pane's empty tab-strip space. Buttons, tabs and boxes stay clickable. */
+#shelfMain{padding-top:0}
+#shelfBar{padding-top:20px;-webkit-app-region:drag}
+#shelfBar>*{-webkit-app-region:no-drag}
+body.split:not(.multi) #strip{-webkit-app-region:drag}
+body.split.inHome #strip{-webkit-app-region:no-drag}
+/* Under the Library view nothing may drag the window: it would swallow the clicks of the view above. */
+html.covered,html.covered *{-webkit-app-region:no-drag!important}

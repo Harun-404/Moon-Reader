@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon Reader</title>
+<link rel="icon" href="icon.png">
+<link rel="modulepreload" href="app.mjs">
+<link rel="modulepreload" href="lib/pdf.min.mjs">
+<link rel="modulepreload" href="annotation-validation.mjs">
+<link rel="modulepreload" href="pdf-incremental.mjs">
+<script src="lib/pdf-lib.min.js" defer></script>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="tabstrip.css">
+</head>
+<body>
+<script>if (/[?&]split=1/.test(location.search)) document.body.classList.add('split');   // one of several panes: the shared toolbar is the only one, from the very first frame (app.mjs paint() keeps it up to date)</script>
+<!-- No OS title bar (see main.js: frame:false). The library header / toolbar row is the drag handle
+     (-webkit-app-region in styles.css); these three are plain ghost buttons, styled like every other
+     button in the app, just doing what the OS's min/max/close buttons used to do. -->
+<div id="erasePreview" hidden aria-hidden="true"></div>
+<div id="bar">
+  <button class="b" id="homeBtn" title="Library: recent and frequent PDFs (Ctrl+H)&#10;Right-click: open it in a split pane" aria-label="Library"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="4.5" height="16" rx="1"/><rect x="9.75" y="4" width="4.5" height="16" rx="1"/><path d="M17 5.2l3.6 1-3.4 13.6-3.6-1z" transform="translate(-0.2 0)"/></svg></button>
+  <button class="b" id="open" title="Open PDF (Ctrl+O)" aria-label="Open PDF"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Open</button>
+  <span class="sp"></span>
+  <span class="grp pill"><span class="grp"><input id="pg" value="" disabled><span id="pgn">/ –</span></span></span>
+  <span class="grp pill"><span class="grp"><button class="b" id="zout" title="Zoom out (Ctrl+−)" disabled>−</button><button class="b" id="zfit" disabled style="min-width:54px" title="Fit width (Ctrl+0)">100%</button><button class="b" id="zin" title="Zoom in (Ctrl++)" disabled>+</button></span></span>
+  <span class="grp pill"><span class="grp" id="tools"><span id="toolInd"></span></span><button class="b" id="undo" title="Undo (Ctrl+Z)" disabled aria-label="Undo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg></button></span>
+  <span class="grp pill" id="inkPill"><span class="grp" id="swatches"></span><span class="grp"><span id="small"></span><input id="range" type="range"><span id="big"><span id="bigdot"></span></span></span></span>
+  <span class="sp"></span>
+  <span id="status"><span id="dot"></span><span id="stext">No file</span></span>
+  <span class="grp"><button class="b" id="toneBtn" title="Page colours and reading comfort" aria-haspopup="dialog" aria-expanded="false">Aa</button><button class="b" id="dark" title="Dark reading mode (Ctrl+D)" aria-label="Dark reading mode"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button><button class="b" id="gear" title="Settings (Ctrl+,) · Ctrl+B hides / shows this toolbar · Ctrl+/ shows all shortcuts" aria-label="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button><button class="b" id="print" title="Print (Ctrl+P)" disabled aria-label="Print"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5"/><path d="M7 17H4v-6h16v6h-3"/><path d="M7 14h10v6H7z"/></svg></button></span>
+  <button class="b" id="save" title="Save now (Ctrl+S) – autosave is on" disabled>Save</button>
+</div>
+<div id="veil" aria-hidden="true"></div>
+<div id="tonePop" hidden role="dialog" aria-label="Page colours and reading comfort"></div>
+<div id="set" hidden role="dialog" aria-label="Settings">
+  <div class="setHead"><b>Settings</b><button class="b" id="setClose" title="Close (Esc)" aria-label="Close settings">✕</button></div>
+  <div class="setTabs" role="tablist" aria-label="Settings sections"><span id="stabInd"></span>
+    <button class="stab on" role="tab" data-tab="read" aria-selected="true">Reading</button>
+    <button class="stab" role="tab" data-tab="dict" aria-selected="false">Definitions</button>
+    <button class="stab" role="tab" data-tab="shelf" aria-selected="false">Bookshelf</button>
+    <button class="stab" role="tab" data-tab="sys" aria-selected="false">System</button>
+  </div>
+  <div class="setBody" id="setBody">
+    <section class="setPane" data-pane="read" role="tabpanel">
+      <h3 class="sg">Navigation</h3>
+      <div class="sgrp">
+        <div class="sr sl"><label class="srt" for="zs">Zoom speed</label><output data-for="zs"></output><input id="zs" type="range" min="1" max="10"></div>
+        <div class="sr sl"><label class="srt" for="glide">Scroll glide<small>How long pages coast after you stop. All the way left turns it off.</small></label><input id="glide" type="range" min="0" max="10"></div>
+      </div>
+      <h3 class="sg">Highlighting</h3>
+      <div class="sgrp">
+        <div class="sr sl"><label class="srt" for="ha">Highlight opacity</label><output data-for="ha"></output><input id="ha" type="range" min="0.2" max="1" step="0.05"></div>
+        <div class="sr sl"><label class="srt" for="hp">Highlight padding</label><output data-for="hp"></output><input id="hp" type="range" min="0" max="0.4" step="0.02"></div>
+      </div>
+      <h3 class="sg">Tools and colors</h3>
+      <div class="sgrp">
+        <label class="sr" title="Each tool (highlighter, marker, pen, text) keeps its own color, so switching tools never changes another tool's color."><span class="srt">Remember color per tool<small>Each tool keeps its own color</small></span><input id="rc" type="checkbox"></label>
+        <label class="sr" title="Text always starts black when you pick the Text tool. A color you choose while typing lasts only until you switch to another tool."><span class="srt">Text always black<small>The Text tool starts black every time</small></span><input id="tb" type="checkbox"></label>
+      </div>
+      <h3 class="sg">Saving</h3>
+      <div class="sgrp">
+        <label class="sr"><span class="srt">Autosave<small>Save changes to the PDF as you work</small></span><input id="as" type="checkbox"></label>
+      </div>
+    </section>
+
+    <section class="setPane" data-pane="dict" role="tabpanel" hidden>
+      <h3 class="sg">Source</h3>
+      <div class="sgrp">
+        <label class="sr"><span class="srt">Ctrl+select definitions</span><select id="dictsrc"><option value="cambridge">Cambridge Dictionary</option><option value="vocabulary">Vocabulary.com</option></select></label>
+      </div>
+      <h3 class="sg">Popup size</h3>
+      <div class="sgrp">
+        <div class="sr sl"><label class="srt" for="dpw">Width</label><output data-for="dpw"></output><input id="dpw" type="range" min="160" max="640" step="10"></div>
+        <div class="sr sl"><label class="srt" for="dph">Max height</label><output data-for="dph"></output><input id="dph" type="range" min="100" max="640" step="10"></div>
+        <div class="sr sl"><label class="srt" for="dpf">Font size</label><output data-for="dpf"></output><input id="dpf" type="range" min="10" max="28" step="1"></div>
+      </div>
+      <p class="setNote">Drag a slider to preview the popup next to this panel.</p>
+    </section>
+
+    <section class="setPane" data-pane="shelf" role="tabpanel" hidden>
+      <h3 class="sg">Wallpaper</h3>
+      <div class="sgrp">
+        <div class="sr">
+          <div class="wpThumb" style="width:72px;height:46px" data-empty="None"></div>
+          <span class="srt" style="flex:1">Bookshelf wallpaper<small>Change it from the Wallpaper button at the top of the bookshelf</small></span>
+          <button class="sbtn" id="wpGo" title="Open the bookshelf with the wallpaper options showing">Change…</button>
+        </div>
+      </div>
+      <h3 class="sg">Sidebar picture</h3>
+      <div class="sgrp">
+        <label class="sr"><span class="srt">Show a picture behind the sidebar<small>The moonlit mountain lake, or your own picture</small></span><input id="sbPicOn" type="checkbox"></label>
+        <div class="sr">
+          <div class="sbPicThumb" id="sbPicThumb"></div>
+          <span class="srt" style="flex:1">Your own picture<small>Any image; tall ones fit best. It stays inside Moon Reader.</small></span>
+          <button class="sbtn" id="sbPicChoose" title="Choose an image from your computer">Choose…</button><button class="sbtn" id="sbPicClear" title="Go back to the moonlit lake">Default</button>
+          <input id="sbPicFile" type="file" accept="image/*" hidden>
+        </div>
+      </div>
+      <h3 class="sg">Shelf data</h3>
+      <div class="sgrp">
+        <div class="sr"><span class="srt">Clear bookshelf<small>Removes recent and frequent entries and their covers. Your PDF files are not touched.</small></span><button class="sbtn danger" id="clearLibrary" title="Removes every recent, starred and frequently-opened entry from the shelf, and their cover pictures. The PDF files themselves are not touched.">Clear</button></div>
+        <div class="sr"><span class="srt">Clear reading log<small>Erases the reading-activity grid, your weekly progress and your streak. Your PDFs and bookshelf are not touched.</small></span><button class="sbtn danger" id="wdClearLog" title="Permanently deletes your whole reading history (the bookshelf widgets start again from zero). You will be asked to type a sentence to confirm.">Clear…</button></div>
+      </div>
+    </section>
+
+    <section class="setPane" data-pane="sys" role="tabpanel" hidden>
+      <h3 class="sg">Tabs</h3>
+      <div class="sgrp">
+        <label class="sr"><span class="srt">Always open PDFs in a new tab<small>Even if already open (the extra copy is view only)</small></span><input id="tabNew" type="checkbox"></label>
+        <label class="sr"><span class="srt">Reopen tabs on launch<small>Bring back the PDFs from last time</small></span><input id="tabRestore" type="checkbox"></label>
+      </div>
+        <h3 class="sg">Reading stats</h3>
+      <div class="sgrp">
+        <label class="sr"><span class="srt">Count new PDFs in reading stats<small>Turn off to choose them yourself by right-clicking on the shelf</small></span><input id="trackNew" type="checkbox"></label>
+      </div>
+        <h3 class="sg">Sound</h3>
+      <div class="sgrp">
+        <label class="sr" id="soundRow"><span class="srt">Sounds<small>Turn every sound in Moon Reader on or off</small></span><input id="soundOn" type="checkbox"></label>
+        <div class="sr sl"><label class="srt" for="snd">Sound volume<small>Clicks, sliders, bookshelf whoosh and delete. 0 is silent.</small></label><output data-for="snd"></output><input id="snd" type="range" min="0" max="100" step="5"></div>
+      </div>
+      <h3 class="sg">Animation</h3>
+      <div class="sgrp">
+        <label class="sr"><span class="srt">Bookshelf animation<small>How the shelf comes and goes when you open a PDF or return to the library</small></span><select id="oanim"><option value="slide">Slide from the left</option><option value="fade">Fade</option></select></label>
+        <div class="sr sl"><label class="srt" for="anim">Animations<small>Panels fade, tools slide, the shelf opens like a book. Off turns all motion off. Follows Windows "reduce motion" by default.</small></label><output data-for="anim"></output><input id="anim" type="range" min="0" max="2" step="1"></div>
+      </div>
+      <h3 class="sg">Performance</h3>
+      <div class="sgrp">
+        <div class="sr sl"><label class="srt" for="perf">Speed and smoothness<small id="perfHint"></small></label><output data-for="perf"></output><input id="perf" type="range" min="1" max="5" step="1"></div>
+      </div>
+      <h3 class="sg">Diagnostics</h3>
+      <div class="sgrp">
+        <label class="sr" title="Records everything Moon Reader does from the moment it starts (every click, key, move, scroll, zoom, drawing, render, save and server request, with timings and errors) in a log file for debugging. On by default and built to cost nothing noticeable. Text you type is never recorded. Limit: about 50 MB per run; when it is full the log is cleared but every crash/error is kept with 20 lines before and after it. A change applies on next launch, so the log always starts from the very beginning."><span class="srt">Activity log<small>For debugging. A change applies on next launch</small></span><input id="dbgl" type="checkbox"></label>
+        <div class="sbtnRow">
+          <button class="sbtn" id="exportLog" title="Saves this run's whole log (activity + server events) as one .txt file on your Desktop and shows it in Explorer, ready to send for debugging.">Export log</button>
+          <button class="sbtn" id="openLogs" title="Opens the folder that holds the debug-*.log and server-*.log files (%APPDATA%\PDFViewer\logs).">Open log folder</button>
+        </div>
+      </div>
+      <h3 class="sg">Reset and clear</h3>
+      <div class="sgrp">
+        <div class="sr"><span class="srt">Dictionary cache<small>Deletes saved lookups and resets every setting to its default</small></span><button class="sbtn danger" id="clearCache" title="Deletes the saved dictionary lookups and puts every setting back to its default.">Clear and reset</button></div>
+        <div class="sr"><span class="srt">Everything<small>Settings, dictionary cache, bookshelf and kept copies of dropped files. Cannot be undone</small></span><button class="sbtn danger" id="clearAll" title="Deletes settings, the dictionary cache, the bookshelf and any copies of dropped files Moon Reader kept. Cannot be undone.">Clear all</button></div>
+      </div>
+    </section>
+  </div>
+  <div class="setFoot"><span id="ver"></span><button class="sbtn" id="reset" title="Puts every setting back to its default. Your bookshelf and cache are kept.">Reset to defaults</button></div>
+</div>
+<div id="wrap">
+  <div id="view" tabindex="0"><div id="pages"></div></div>
+  <div id="home" hidden><div id="homeWallpaper"></div><div id="homeIn">
+    <aside id="sb" aria-label="Bookshelf navigation">
+      <div id="sbScene" aria-hidden="true"></div>
+            <div id="sbBrand"><button class="moonBtn" id="sbToggle" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true"><svg class="moonFull" viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="mgF" cx="36%" cy="32%" r="78%"><stop offset="0" stop-color="#faf6ff"/><stop offset=".55" stop-color="#d3c4f9"/><stop offset="1" stop-color="#9a82e2"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#mgF)"/><circle cx="11.5" cy="12.5" r="2.8" fill="#8068c8" opacity=".28"/><circle cx="21" cy="19.5" r="3.6" fill="#8068c8" opacity=".24"/><circle cx="19.5" cy="9.5" r="1.7" fill="#8068c8" opacity=".24"/><circle cx="12" cy="22" r="1.5" fill="#8068c8" opacity=".2"/></svg><svg class="moonCres" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button><span class="lbl">Moon Reader</span></div>
+      <button class="sbPrimary" id="open2" title="Open a PDF (Ctrl+O)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Open PDF…</span></button>
+      <button class="sbBtn" id="homeClose" hidden title="Back to the open PDF"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="lbl">Back to reading</span></button>
+      <nav id="sbNav" aria-label="Library">
+        <button class="sbItem" data-nav="all" title="Everything on your shelf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16M10 4v16M15 6l4 13"/></svg><span class="lbl">Library</span><b class="n"></b></button>
+        <button class="sbItem" data-nav="recent" title="The 20 PDFs you opened most recently"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="lbl">Recently opened</span><b class="n"></b></button>
+        <button class="sbItem warn" data-nav="missing" hidden title="PDFs whose file can no longer be found"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19zM12 10v4.5M12 17.5v.01"/></svg><span class="lbl">Missing files</span><b class="n"></b></button>
+        <div class="sbHead"><span class="lbl">Reading status</span></div>
+        <button class="sbItem" data-nav="toread" title="Books you plan to read"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg><span class="lbl">To read</span><b class="n"></b></button>
+        <button class="sbItem" data-nav="reading" title="Books you are reading now"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v16h5.5A2.5 2.5 0 0 1 20 21.5z"/></svg><span class="lbl">Reading</span><b class="n"></b></button>
+        <button class="sbItem" data-nav="done" title="Books you have finished"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.6"/></svg><span class="lbl">Finished</span><b class="n"></b></button>
+        <div class="sbHead"><span class="lbl">Collections</span><button class="sbIcon" id="sbAddTag" title="New collection" aria-label="New collection"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+        <div id="sbTags"></div>
+        <button id="sbNoTags" class="lbl" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>New collection<small>then drag PDFs onto it</small></span></button>
+      </nav>
+      <div id="sbFoot">
+        <button class="sbBtn" id="keysBtn" title="Keyboard shortcuts (Ctrl+/)" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/></svg><span class="lbl">Shortcuts</span><kbd class="lbl">Ctrl /</kbd></button>
+        <span id="wpWrap"><button class="sbBtn" id="wpBtn" aria-haspopup="true" aria-expanded="false" title="Set a picture behind your bookshelf"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 9"/></svg><span class="lbl">Wallpaper</span></button>
+          <div id="wpPop" hidden>
+            <div class="wpThumb" data-empty="No wallpaper yet"></div>
+            <div class="sbtnRow"><button class="sbtn" id="wpChoose" title="Choose a picture to show behind your bookshelf">Choose picture…</button><button class="sbtn" id="wpClear" title="Remove the bookshelf wallpaper" disabled>Remove</button></div>
+            <div class="sr sl"><label class="srt" for="wpOpacity">Transparency</label><output data-for="wpOpacity"></output><input id="wpOpacity" type="range" min="0" max="1" step="0.05"></div>
+            <div class="sr sl"><label class="srt" for="wpContrast">Contrast</label><output data-for="wpContrast"></output><input id="wpContrast" type="range" min="0.3" max="2" step="0.05"></div>
+            <input id="wpFile" type="file" accept="image/*" hidden>
+          </div></span>
+        <button class="sbBtn" id="sbGear" title="Settings (Ctrl+,)" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">Settings</span><kbd class="lbl">Ctrl ,</kbd></button>
+      </div>
+      <div id="sbGrip" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" tabindex="0" title="Drag to resize · double-click to reset"></div>
+    </aside>
+    <main id="shelfMain">
+      <div id="shelfBar">
+        <h1 id="shelfTitle"><span id="shelfTitleT">Library</span><b id="shelfTitleN"></b></h1>
+        <label id="shelfSearchW"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="shelfSearch" type="search" placeholder="Search…  (Ctrl+F)" autocomplete="off" spellcheck="false" aria-label="Search your PDFs"></label>
+        <span class="sp"></span>
+        <select id="shelfSort" aria-label="Sort by"><option value="recent">Recently opened</option><option value="name">Name A–Z</option><option value="count">Most opened</option><option value="added">Date added</option><option value="manual">My order</option></select>
+        <button class="tb" id="shelfGroup" title="Group the list by Today, Yesterday, This week…">Group by date</button>
+        <span id="shelfViews" role="group" aria-label="View">
+          <button data-v="grid" title="Large covers" aria-label="Large covers"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button>
+          <button data-v="compact" title="Compact grid" aria-label="Compact grid"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg></button>
+          <button data-v="list" title="List" aria-label="List"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        </span>
+        <input id="shelfSize" type="range" min="100" max="220" step="10" title="Cover size" aria-label="Cover size">
+        <button class="tb danger" id="shelfMissing" hidden title="Remove entries whose PDF file no longer exists"></button>
+        <button class="tb" id="shelfWidgets" aria-expanded="false" title="Widgets: choose, resize and arrange the reading activity, weekly goal and daily streak on your bookshelf" aria-label="Widgets"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><path d="M17 13.500v7M13.500 17h7" stroke-linecap="round"/></svg></button>
+        <button class="tb" id="shelfSelect" title="Select several PDFs to collect or remove them. You can also drag a box over empty space on the shelf, or press Ctrl+A.">Select</button>
+      </div>
+      <div id="shelfScroll"><div id="wdArea" hidden></div><div id="shelves"></div></div>
+    </main>
+    <aside id="wd" hidden aria-label="Widgets"></aside>
+  </div></div>
+</div>
+<div id="selBar" hidden><span id="selCount">Select PDFs</span><button class="hb ghost" id="selAll">All</button><button class="hb ghost" id="selTag" disabled>Collection…</button><button class="hb ghost danger nosnd" id="selDel" disabled>Remove</button><button class="hb" id="selDone">Done</button></div>
+<div id="ctx" hidden role="menu"></div>
+<div id="tagPop" hidden role="dialog" aria-label="Collections"><h4>Collections</h4><div id="tagList"></div><input id="tagNew" type="text" placeholder="New collection… (Enter)" maxlength="24" autocomplete="off" spellcheck="false"></div>
+<div id="fmenu" hidden>
+  <button class="fm" id="fmColor" title="Color"><span id="fmDot"></span><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+  <span class="fmSep"></span>
+  <button class="fm" id="fmNote" title="Note"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></button>
+  <span class="fmSep"></span>
+  <button class="fm danger" id="fmDel" title="Delete"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+</div>
+<div id="fswatches" hidden></div>
+<div id="keys" hidden role="dialog" aria-modal="true" aria-labelledby="keysT">
+  <div class="kcard">
+    <div class="khead"><h2 id="keysT">Keyboard shortcuts</h2><input id="keysQ" type="search" placeholder="Search shortcuts…  e.g. zoom, pen, Ctrl+S" aria-label="Search shortcuts" autocomplete="off" spellcheck="false"><button class="b" id="keysClose" title="Close (Esc)" aria-label="Close shortcuts">✕</button></div>
+    <div class="kgrid"><div><h3>Files &amp; window</h3><div class="kr" data-s="file load"><span>Open a PDF</span><span class="kk"><kbd>Ctrl</kbd><kbd>O</kbd></span></div><div class="kr" data-s="home recent books"><span>Library / bookshelf</span><span class="kk"><kbd>Ctrl</kbd><kbd>H</kbd></span></div><div class="kr" data-s="preferences options"><span>Settings</span><span class="kk"><kbd>Ctrl</kbd><kbd>,</kbd></span></div><div class="kr" data-s="bar fullscreen"><span>Hide / show the toolbar</span><span class="kk"><kbd>Ctrl</kbd><kbd>B</kbd></span></div><div class="kr" data-s="night theme"><span>Dark reading mode</span><span class="kk"><kbd>Ctrl</kbd><kbd>D</kbd></span></div><div class="kr"><span>Save now (autosave is on)</span><span class="kk"><kbd>Ctrl</kbd><kbd>S</kbd></span></div><div class="kr" data-s="printer"><span>Print</span><span class="kk"><kbd>Ctrl</kbd><kbd>P</kbd></span></div><div class="kr"><span>Close a panel, or leave the library</span><span class="kk"><kbd>Esc</kbd></span></div><div class="kr"><span>Show this cheat sheet</span><span class="kk"><kbd>Ctrl</kbd><kbd>/</kbd><span class="kor">or</span><kbd>?</kbd></span></div><h3>Reading</h3><div class="kr"><span>Zoom in</span><span class="kk"><kbd>Ctrl</kbd><kbd>+</kbd><span class="kor">or</span><kbd>Ctrl</kbd><span class="kor">+ mouse wheel</span></span></div><div class="kr"><span>Zoom out</span><span class="kk"><kbd>Ctrl</kbd><kbd>−</kbd></span></div><div class="kr" data-s="zoom fit size"><span>Fit page width</span><span class="kk"><kbd>Ctrl</kbd><kbd>0</kbd></span></div><div class="kr" data-s="go to page number"><span>Jump to a page</span><span class="kk"><span class="kor">click the page box, type, then</span><kbd>Enter</kbd></span></div></div><div><h3>Annotation tools</h3><div class="kr" data-s="highlighter mark"><span>Highlight text</span><span class="kk"><kbd>Ctrl</kbd><kbd>1</kbd><span class="kor">or</span><kbd>H</kbd></span></div><div class="kr" data-s="draw marker"><span>Freehand highlighter</span><span class="kk"><kbd>Ctrl</kbd><kbd>2</kbd><span class="kor">or</span><kbd>M</kbd></span></div><div class="kr" data-s="draw ink write"><span>Pen</span><span class="kk"><kbd>Ctrl</kbd><kbd>3</kbd><span class="kor">or</span><kbd>P</kbd></span></div><div class="kr" data-s="type note write"><span>Text</span><span class="kk"><kbd>Ctrl</kbd><kbd>4</kbd><span class="kor">or</span><kbd>T</kbd></span></div><div class="kr" data-s="delete remove"><span>Eraser</span><span class="kk"><kbd>Ctrl</kbd><kbd>5</kbd><span class="kor">or</span><kbd>E</kbd></span></div><div class="kr"><span>Press the same tool again to switch it off</span><span class="kk"><span class="kor">same key</span></span></div><div class="kr" data-s="revert back"><span>Undo</span><span class="kk"><kbd>Ctrl</kbd><kbd>Z</kbd></span></div><div class="kr" data-s="color"><span>Pick swatch colour 1 – 9</span><span class="kk"><kbd>Alt</kbd><kbd>1</kbd><span class="kor">…</span><kbd>9</kbd></span></div><div class="kr"><span>Draw freehand with the highlight tool</span><span class="kk"><kbd>Alt</kbd><span class="kor">+ drag</span></span></div><h3>Dictionary</h3><div class="kr" data-s="dictionary define meaning"><span>Look up a word</span><span class="kk"><kbd>Ctrl</kbd><span class="kor">+ drag over it</span></span></div><div class="kr" data-s="dictionary define meaning"><span>Look up the selected word</span><span class="kk"><span class="kor">select it, then press</span><kbd>Ctrl</kbd></span></div></div></div>
+    <div id="keysNone" hidden>No shortcut matches that. Try a different word, like “zoom”, “pen” or “save”.</div>
+    <div class="kfoot">Tool letters (H, M, P, T, E) work only when you are not typing in a box. Hover any toolbar button to see its shortcut.</div>
+  </div>
+</div>
+<div id="fnote" hidden>
+  <textarea id="fnoteTa" placeholder="Add a note…" rows="3"></textarea>
+  <div class="fnoteBtns"><button id="fnoteDone">Done</button></div>
+</div>
+<div id="dictpop" hidden></div>
+<div id="dropov" hidden>Drop a PDF to open it</div>
+<div id="defaultGuide" hidden role="dialog" aria-modal="true" aria-labelledby="defaultGuideTitle">
+  <div class="guideCard">
+    <div class="guideEyebrow">Welcome to Moon Reader</div>
+    <h2 id="defaultGuideTitle">Make Moon Reader your default PDF app</h2>
+    <p>Windows Settings has opened alongside Moon Reader. Follow the illustrated steps below to make every PDF open here:</p>
+    <div class="guideStep">
+      <h3>1. Select the current PDF app</h3>
+      <img src="guide-images/step-1.png" alt="Windows Settings Default apps page for Moon Reader. Click the current app beside .pdf, shown here as Firefox." />
+      <p>On the Moon Reader page under Default apps, click the app currently listed next to <strong>.pdf</strong> (it may be a different app than Firefox).</p>
+    </div>
+    <div class="guideStep">
+      <h3>2. Choose Moon Reader and set it as default</h3>
+      <img src="guide-images/step-2.png" alt="Windows app selection dialog with Moon Reader highlighted and the Set default button circled." />
+      <p>Select <strong>Moon Reader</strong> (look for its blue moon icon), then click <strong>Set default</strong>.</p>
+    </div>
+    <div class="guideNote">Windows requires you to confirm which application opens PDF files. Keep this guide open while completing the steps in Settings.</div>
+    <div class="guideActions"><button id="dismissDefaultGuide" type="button">Got it</button></div>
+  </div>
+</div>
+
+<script>
+/* debug log, part 1: remember errors raised before the main script is running (a failed import, a missing file). Costs nothing otherwise. */
+window.__dbgEarly = [];
+addEventListener('error', function (e) { if (window.__dbgEarly && window.__dbgEarly.length < 50) window.__dbgEarly.push([Date.now(), (e.message || 'error') + ' @' + (e.filename || '') + ':' + (e.lineno || 0)]); }, true);
+</script>
+<script type="module" src="app.mjs"></script>
+<script src="tabstrip.js" defer></script>
+<script src="splitbar.js" defer></script>
+<script src="tabdrag.js" defer></script>
+<!-- last in the page on purpose: a later no-drag region wins over the toolbar / shelf drag regions, so these buttons stay clickable -->
+<div id="winctl">
+  <button class="wcBtn" id="wcMin" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 11 11"><path d="M1.5 5.5h8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg></button>
+  <button class="wcBtn" id="wcMax" title="Maximize" aria-label="Maximize"><svg class="wcSq" viewBox="0 0 11 11"><rect x="1.5" y="1.5" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.1" fill="none"/></svg><svg class="wcSq2" viewBox="0 0 11 11" hidden><rect x="1" y="2.8" width="7.2" height="7.2" rx="1" stroke="currentColor" stroke-width="1.1" fill="none"/><path d="M3 2.8V1.5h6.5v6.5H8.2" stroke="currentColor" stroke-width="1.1" fill="none"/></svg></button>
+  <button class="wcBtn close" id="wcClose" title="Close" aria-label="Close"><svg viewBox="0 0 11 11"><path d="M1.5 1.5l8 8M9.5 1.5l-8 8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg></button>
+</div>
+<script src="panezones.js" defer></script>
+</body>
+</html>

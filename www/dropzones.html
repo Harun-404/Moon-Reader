@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Drop zones</title>
+<style>
+/* A see-through layer over the whole window, shown only while a tab is being dragged (src/tabs.js). It draws the half of the pane the tab would take. */
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;user-select:none;-webkit-user-select:none;pointer-events:none}
+#hl{position:absolute;left:0;top:0;width:0;height:0;box-sizing:border-box;border-radius:12px;border:2px solid #b69df8;background:#b69df833;
+  box-shadow:0 0 0 1px #00000055,0 10px 36px #0000006e,inset 0 0 40px #b69df822;opacity:0;
+  transition:opacity .12s ease,left .12s cubic-bezier(.2,.8,.2,1),top .12s cubic-bezier(.2,.8,.2,1),width .12s cubic-bezier(.2,.8,.2,1),height .12s cubic-bezier(.2,.8,.2,1)}
+#hl.on{opacity:1}
+#hl i{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;color:#d9ccfb;opacity:.9}
+#mark{position:absolute;left:0;top:0;width:3px;height:0;margin-left:-1px;border-radius:2px;background:#b69df8;box-shadow:0 0 8px #b69df8;opacity:0}
+#mark.on{opacity:1}
+#hl.strip{border-radius:8px 8px 0 0;background:#b69df822;box-shadow:none}
+#hl.strip i{display:none}
+#hl.center i{display:none}
+#chip{position:absolute;left:0;top:0;max-width:260px;padding:6px 11px;border-radius:9px;background:#2b2a31;color:#e8e6ee;font:600 12px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  box-shadow:inset 0 2px #b69df8,inset 0 0 0 1px #ffffff1a,0 8px 24px #00000080;opacity:0;will-change:transform}
+#chip.on{opacity:.96}
+#chip.bad{box-shadow:inset 0 2px #e58a8a,inset 0 0 0 1px #ffffff1a,0 8px 24px #00000080}
+</style></head>
+<body>
+<div id="hl"><i id="arrow"></i></div>
+<div id="mark"></div>
+<div id="chip"></div>
+<script>
+(function () {
+  var hl = document.getElementById('hl'), mark = document.getElementById('mark'), chip = document.getElementById('chip'), arrow = document.getElementById('arrow');
+  // a small arrow pointing to the side the tab will go to
+  var ICON = {
+    left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+    right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+    top: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg>',
+    bottom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>'
+  };
+  window.tabdrag.onState(function (s) {
+    if (!s) { hl.classList.remove('on'); mark.classList.remove('on'); chip.classList.remove('on'); return; }
+    if (s.rect) {
+      hl.style.left = s.rect.x + 'px'; hl.style.top = s.rect.y + 'px'; hl.style.width = s.rect.width + 'px'; hl.style.height = s.rect.height + 'px';
+      arrow.innerHTML = ICON[s.zone] || '';
+      hl.classList.toggle('strip', s.zone === 'tabs'); hl.classList.toggle('center', s.zone === 'center');
+      hl.classList.add('on');
+    } else hl.classList.remove('on');
+    if (s.mark) { mark.style.left = s.mark.x + 'px'; mark.style.top = s.mark.y + 'px'; mark.style.height = s.mark.height + 'px'; mark.classList.add('on'); } else mark.classList.remove('on');
+    chip.textContent = s.out ? 'Release to open in a new window' : (s.note || s.label || '');
+    chip.classList.toggle('bad', !!s.note);
+    // past the edge of the window the label stays at the edge, so it can still be read
+    var x = Math.max(8, Math.min(innerWidth - chip.offsetWidth - 8, s.x + 16)), y = Math.max(8, Math.min(innerHeight - 40, s.y + 18));
+    chip.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+    chip.classList.add('on');
+  });
+})();
+</script></body></html>
