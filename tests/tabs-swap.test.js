@@ -41,7 +41,7 @@ test('switching tabs: the old tab stays on screen until the new one has painted,
   await sleep(200);
   assert.equal(b.visible, false, 'the old tab goes once the new one is ready');
   assert.equal(a.visible, true);
-  assert.ok(a.webContents.js.some((j) => /mrTab.show/.test(j)), 'its fade-in starts only now');
+  assert.ok(a.webContents.js.some((j) => /nrTab.show/.test(j)), 'its fade-in starts only now');
 });
 
 test('switching quickly: only the last tab ends up on screen, nothing stays stuck on top', async () => {

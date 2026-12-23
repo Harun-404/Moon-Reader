@@ -2,7 +2,7 @@
 
 Forks, bug reports and pull requests are welcome.
 
-Moon Reader is licensed under the PolyForm Noncommercial License 1.0.0 (see `LICENSE`).
+Noor Read is licensed under the PolyForm Noncommercial License 1.0.0 (see `LICENSE`).
 You may change and share it for noncommercial purposes. You may not sell it or use it commercially.
 
 ## Contribution terms

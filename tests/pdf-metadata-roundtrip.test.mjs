@@ -7,7 +7,7 @@ import { sanitizeAnnotations } from '../www/annotation-validation.mjs';
 const require = createRequire(import.meta.url);
 const PDFLib = require('../www/lib/pdf-lib.min.js');
 
-test('decodes Moon Reader PVOrig and PVItems streams from a saved PDF', async () => {
+test('decodes Noor Read PVOrig and PVItems streams from a saved PDF', async () => {
   const source = await PDFLib.PDFDocument.create();
   source.addPage([300, 400]);
   const sourceBytes = await source.save();

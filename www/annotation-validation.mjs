@@ -1,5 +1,5 @@
 /*
- * Moon Reader's private PDF annotation metadata is untrusted input. Keep this
+ * Noor Read's private PDF annotation metadata is untrusted input. Keep this
  * module dependency-free so the same validation can be exercised under Node.
  */
 const LIMITS = Object.freeze({

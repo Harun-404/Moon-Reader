@@ -1,6 +1,6 @@
 # Third-party notices
 
-The LICENSE file covers Moon Reader's own code. The components below keep their own licenses.
+The LICENSE file covers Noor Read's own code. The components below keep their own licenses.
 
 | Component | Location | License |
 |---|---|---|

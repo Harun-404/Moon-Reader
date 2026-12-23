@@ -30,10 +30,10 @@ test('rejects unsupported PDF filters', async () => {
 });
 
 test('decodes Flate streams within the expanded-size limit', async () => {
-  const source = new TextEncoder().encode('Moon Reader bounded metadata test');
+  const source = new TextEncoder().encode('Noor Read bounded metadata test');
   const zipped = await deflate(source);
   const result = await decodeBoundedStream(new Uint8Array(zipped), '/FlateDecode', 1024, 'test metadata');
-  assert.equal(new TextDecoder().decode(result), 'Moon Reader bounded metadata test');
+  assert.equal(new TextDecoder().decode(result), 'Noor Read bounded metadata test');
 });
 
 test('rejects a compressed stream whose output exceeds the limit', async () => {

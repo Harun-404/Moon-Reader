@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions
-title Moon Reader - Build Installer
+title Noor Read - Build Installer
 cd /d "%~dp0"
 
 echo ============================================
-echo   Moon Reader - building the installer
+echo   Noor Read - building the installer
 echo ============================================
 echo.
 
@@ -29,7 +29,7 @@ if errorlevel 1 goto :fail
 echo.
 echo [3/3] Done.
 echo.
-echo Installer: %~dp0dist\Moon-Reader-Setup-%PKGVERSION%.exe
+echo Installer: %~dp0dist\Noor-Read-Setup-%PKGVERSION%.exe
 echo (Windows SmartScreen may warn because it is unsigned: More info ^> Run anyway)
 echo.
 if exist "%~dp0dist" start "" explorer "%~dp0dist"
@@ -37,7 +37,7 @@ pause
 exit /b 0
 
 :nonode
-echo Node.js is not installed. Moon Reader needs Node.js 24 or newer to build.
+echo Node.js is not installed. Noor Read needs Node.js 24 or newer to build.
 echo.
 where winget >nul 2>nul
 if errorlevel 1 goto :getnode

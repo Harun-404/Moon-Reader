@@ -1,10 +1,10 @@
-# 🌙 Moon Reader
+# 🌙 Noor Read
 
 ### A modern PDF reading experience for Windows.
 
 A desktop PDF reader that makes reading, annotating and organizing your PDFs more comfortable.
 
-[Download Moon Reader](../../releases)
+[Download Noor Read](../../releases)
 
 ---
 
@@ -29,7 +29,7 @@ Forks and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), and
 
 ## License
 
-Moon Reader is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+Noor Read is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 You may use, change and share it for noncommercial purposes. You may not sell it.
 For commercial use, ask the owner for permission by opening an [issue](../../issues).
 
@@ -37,4 +37,4 @@ Bundled third-party components keep their own licenses: see [THIRD_PARTY_NOTICES
 
 ---
 
-**Moon Reader © 2026 Harun-404**
+**Noor Read © 2026 Harun-404**

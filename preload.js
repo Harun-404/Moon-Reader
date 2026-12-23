@@ -2,7 +2,7 @@
 // The page runs sandboxed with no Node access. This is the only thing it is given: the real path of a file
 // dropped on the window (the DOM hides it), so edits can be saved back to the original instead of a copy.
 const { contextBridge, webUtils, ipcRenderer } = require('electron');
-contextBridge.exposeInMainWorld('moonReader', {
+contextBridge.exposeInMainWorld('noorRead', {
   pathForFile: (file) => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } },
 });
 // The window has no native title bar (see main.js), so these are the only way to minimize/maximize/close it.

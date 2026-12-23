@@ -69,7 +69,7 @@ function createServer({ store, logger, dict, wwwRoot, version, hooks }) {
         external = !!(saved && saved !== revision);
         s.curRevision = revision; s.curExternalChanged = external; s.setStamp();
       }
-      send(res, 200, 'application/pdf', bytes, { 'X-MoonReader-Revision': revision, 'X-MoonReader-External-Change': external ? '1' : '0' });
+      send(res, 200, 'application/pdf', bytes, { 'X-NoorRead-Revision': revision, 'X-NoorRead-External-Change': external ? '1' : '0' });
     },
 
     async '/api/pick'({ res, s }) {
@@ -82,12 +82,12 @@ function createServer({ store, logger, dict, wwwRoot, version, hooks }) {
     async '/api/save'({ req, res, s, q }) {
       const body = await readBody(req, MAX_PDF);
       const isAppend = q.get('mode') === 'append';
-      const submitted = String(req.headers['x-moonreader-revision'] || '');
-      const expectedLength = Number.parseInt(String(req.headers['x-moonreader-base-length'] || ''), 10);
+      const submitted = String(req.headers['x-noorread-revision'] || '');
+      const expectedLength = Number.parseInt(String(req.headers['x-noorread-base-length'] || ''), 10);
       s.updateLock();
       if (!s.cur) return text(res, 'no file open', 400);
       if ((q.get('id') || '') !== s.id) return text(res, 'document changed - save refused', 409);
-      if (!s.hasLock) return text(res, 'This PDF is already open for editing in another Moon Reader window - save refused', 409);
+      if (!s.hasLock) return text(res, 'This PDF is already open for editing in another Noor Read window - save refused', 409);
       if (!/^[0-9a-fA-F]{64}$/.test(submitted)) return text(res, 'missing or invalid document revision - save refused', 428);
       if (isAppend && !(Number.isFinite(expectedLength) && expectedLength >= 8)) return text(res, 'missing or invalid base length - save refused', 428);
       if (isAppend && (body.length < 16 || !/startxref[\s\r\n]+\d+[\s\r\n]+%%EOF/.test(body.toString('latin1', Math.max(0, body.length - 128))))) return text(res, 'invalid incremental PDF update', 400);
@@ -95,14 +95,14 @@ function createServer({ store, logger, dict, wwwRoot, version, hooks }) {
       const rev = submitted.toLowerCase();
       try {
         // Compare the current bytes with the snapshot the page loaded. Never replace an externally modified file:
-        // keep Moon Reader's edits in a separate recovery PDF instead.
+        // keep Noor Read's edits in a separate recovery PDF instead.
         const target = s.curConflictPath || s.cur;
         if (isAppend) {
           const r = await tryAppendIfRevision(body, target, rev, expectedLength);
-          if (r.status === 'conflict') return text(res, 'external-change-need-full', 409, { 'X-MoonReader-Need-Full': '1' });
+          if (r.status === 'conflict') return text(res, 'external-change-need-full', 409, { 'X-NoorRead-Need-Full': '1' });
           s.curRevision = r.revision; s.curStamp = null;
-          const h = { 'X-MoonReader-Revision': r.revision };
-          if (s.curConflictPath) { h['X-MoonReader-Recovery'] = '1'; log('Appended incremental update to the active recovery copy.'); }
+          const h = { 'X-NoorRead-Revision': r.revision };
+          if (s.curConflictPath) { h['X-NoorRead-Recovery'] = '1'; log('Appended incremental update to the active recovery copy.'); }
           else await store.setSavedRevision(s.cur, r.revision, log);
           return text(res, 'ok', 200, h);
         }
@@ -111,16 +111,16 @@ function createServer({ store, logger, dict, wwwRoot, version, hooks }) {
           await fsp.mkdir(store.paths.recovery, { recursive: true });
           const stem = path.basename(s.cur, path.extname(s.cur));
           const stamp = new Date().toISOString().replace(/[-:T]/g, '').replace(/\.(\d{3})Z$/, '-$1').replace(/^(\d{8})/, '$1-');   // yyyyMMdd-HHmmss-fff
-          const name = `${stem}.moon-reader-recovery-${stamp}-${process.pid}.pdf`;
+          const name = `${stem}.noor-read-recovery-${stamp}-${process.pid}.pdf`;
           const rp = path.join(store.paths.recovery, name);
           await writeSafeFile(body, rp);
           s.curConflictPath = rp; const nr = hashBytes(body); s.curRevision = nr; s.curStamp = null;
-          log(`External file change detected; saved the current Moon Reader work to recovery copy ${name}.`, 'WARN');
-          return text(res, 'External changes detected. Moon Reader saved your edits to a recovery copy; the original PDF was not overwritten.', 200, { 'X-MoonReader-Revision': nr, 'X-MoonReader-Recovery': '1' });
+          log(`External file change detected; saved the current Noor Read work to recovery copy ${name}.`, 'WARN');
+          return text(res, 'External changes detected. Noor Read saved your edits to a recovery copy; the original PDF was not overwritten.', 200, { 'X-NoorRead-Revision': nr, 'X-NoorRead-Recovery': '1' });
         }
         const nr = hashBytes(body); s.curRevision = nr; s.curStamp = null;
-        const h = { 'X-MoonReader-Revision': nr };
-        if (s.curConflictPath) { h['X-MoonReader-Recovery'] = '1'; log('Updated the active recovery copy.'); }
+        const h = { 'X-NoorRead-Revision': nr };
+        if (s.curConflictPath) { h['X-NoorRead-Recovery'] = '1'; log('Updated the active recovery copy.'); }
         else await store.setSavedRevision(s.cur, nr, log);
         return text(res, 'ok', 200, h);
       } catch (e) {
@@ -239,8 +239,8 @@ function createServer({ store, logger, dict, wwwRoot, version, hooks }) {
         let dest = hooks.desktopDir ? hooks.desktopDir() : null;
         if (!dest || !fs.existsSync(dest)) dest = logger.logDir;
         const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
-        const out = path.join(dest, `MoonReader-log-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.txt`);
-        const parts = [`Moon Reader ${version} log export · ${d.toISOString()} · pid ${process.pid} · Electron ${process.versions.electron || '-'} / Chromium ${process.versions.chrome || '-'} · ${process.platform} ${process.arch} · activity log ${logger.dbgOn ? 'on' : 'OFF (only the basic server log was written)'}\n`];
+        const out = path.join(dest, `NoorRead-log-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.txt`);
+        const parts = [`Noor Read ${version} log export · ${d.toISOString()} · pid ${process.pid} · Electron ${process.versions.electron || '-'} / Chromium ${process.versions.chrome || '-'} · ${process.platform} ${process.arch} · activity log ${logger.dbgOn ? 'on' : 'OFF (only the basic server log was written)'}\n`];
         for (const f of [`server-${process.pid}.log`, `debug-${process.pid}.crashes.log`, `debug-${process.pid}.log`]) {
           const pp = path.join(logger.logDir, f);
           if (fs.existsSync(pp)) parts.push(`\n######## ${f} ########\n`, await fsp.readFile(pp, 'utf8'));

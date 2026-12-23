@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moon Reader</title>
+<title>Noor Read</title>
 <link rel="icon" href="icon.png">
 <link rel="modulepreload" href="app.mjs">
 <link rel="modulepreload" href="lib/pdf.min.mjs">
@@ -94,7 +94,7 @@
         <label class="sr"><span class="srt">Show a picture behind the sidebar<small>The moonlit mountain lake, or your own picture</small></span><input id="sbPicOn" type="checkbox"></label>
         <div class="sr">
           <div class="sbPicThumb" id="sbPicThumb"></div>
-          <span class="srt" style="flex:1">Your own picture<small>Any image; tall ones fit best. It stays inside Moon Reader.</small></span>
+          <span class="srt" style="flex:1">Your own picture<small>Any image; tall ones fit best. It stays inside Noor Read.</small></span>
           <button class="sbtn" id="sbPicChoose" title="Choose an image from your computer">Choose…</button><button class="sbtn" id="sbPicClear" title="Go back to the moonlit lake">Default</button>
           <input id="sbPicFile" type="file" accept="image/*" hidden>
         </div>
@@ -118,7 +118,7 @@
       </div>
         <h3 class="sg">Sound</h3>
       <div class="sgrp">
-        <label class="sr" id="soundRow"><span class="srt">Sounds<small>Turn every sound in Moon Reader on or off</small></span><input id="soundOn" type="checkbox"></label>
+        <label class="sr" id="soundRow"><span class="srt">Sounds<small>Turn every sound in Noor Read on or off</small></span><input id="soundOn" type="checkbox"></label>
         <div class="sr sl"><label class="srt" for="snd">Sound volume<small>Clicks, sliders, bookshelf whoosh and delete. 0 is silent.</small></label><output data-for="snd"></output><input id="snd" type="range" min="0" max="100" step="5"></div>
       </div>
       <h3 class="sg">Animation</h3>
@@ -132,7 +132,7 @@
       </div>
       <h3 class="sg">Diagnostics</h3>
       <div class="sgrp">
-        <label class="sr" title="Records everything Moon Reader does from the moment it starts (every click, key, move, scroll, zoom, drawing, render, save and server request, with timings and errors) in a log file for debugging. On by default and built to cost nothing noticeable. Text you type is never recorded. Limit: about 50 MB per run; when it is full the log is cleared but every crash/error is kept with 20 lines before and after it. A change applies on next launch, so the log always starts from the very beginning."><span class="srt">Activity log<small>For debugging. A change applies on next launch</small></span><input id="dbgl" type="checkbox"></label>
+        <label class="sr" title="Records everything Noor Read does from the moment it starts (every click, key, move, scroll, zoom, drawing, render, save and server request, with timings and errors) in a log file for debugging. On by default and built to cost nothing noticeable. Text you type is never recorded. Limit: about 50 MB per run; when it is full the log is cleared but every crash/error is kept with 20 lines before and after it. A change applies on next launch, so the log always starts from the very beginning."><span class="srt">Activity log<small>For debugging. A change applies on next launch</small></span><input id="dbgl" type="checkbox"></label>
         <div class="sbtnRow">
           <button class="sbtn" id="exportLog" title="Saves this run's whole log (activity + server events) as one .txt file on your Desktop and shows it in Explorer, ready to send for debugging.">Export log</button>
           <button class="sbtn" id="openLogs" title="Opens the folder that holds the debug-*.log and server-*.log files (%APPDATA%\PDFViewer\logs).">Open log folder</button>
@@ -141,7 +141,7 @@
       <h3 class="sg">Reset and clear</h3>
       <div class="sgrp">
         <div class="sr"><span class="srt">Dictionary cache<small>Deletes saved lookups and resets every setting to its default</small></span><button class="sbtn danger" id="clearCache" title="Deletes the saved dictionary lookups and puts every setting back to its default.">Clear and reset</button></div>
-        <div class="sr"><span class="srt">Everything<small>Settings, dictionary cache, bookshelf and kept copies of dropped files. Cannot be undone</small></span><button class="sbtn danger" id="clearAll" title="Deletes settings, the dictionary cache, the bookshelf and any copies of dropped files Moon Reader kept. Cannot be undone.">Clear all</button></div>
+        <div class="sr"><span class="srt">Everything<small>Settings, dictionary cache, bookshelf and kept copies of dropped files. Cannot be undone</small></span><button class="sbtn danger" id="clearAll" title="Deletes settings, the dictionary cache, the bookshelf and any copies of dropped files Noor Read kept. Cannot be undone.">Clear all</button></div>
       </div>
     </section>
   </div>
@@ -152,7 +152,7 @@
   <div id="home" hidden><div id="homeWallpaper"></div><div id="homeIn">
     <aside id="sb" aria-label="Bookshelf navigation">
       <div id="sbScene" aria-hidden="true"></div>
-            <div id="sbBrand"><button class="moonBtn" id="sbToggle" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true"><svg class="moonFull" viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="mgF" cx="36%" cy="32%" r="78%"><stop offset="0" stop-color="#faf6ff"/><stop offset=".55" stop-color="#d3c4f9"/><stop offset="1" stop-color="#9a82e2"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#mgF)"/><circle cx="11.5" cy="12.5" r="2.8" fill="#8068c8" opacity=".28"/><circle cx="21" cy="19.5" r="3.6" fill="#8068c8" opacity=".24"/><circle cx="19.5" cy="9.5" r="1.7" fill="#8068c8" opacity=".24"/><circle cx="12" cy="22" r="1.5" fill="#8068c8" opacity=".2"/></svg><svg class="moonCres" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button><span class="lbl">Moon Reader</span></div>
+            <div id="sbBrand"><button class="moonBtn" id="sbToggle" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true"><svg class="moonFull" viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="mgF" cx="36%" cy="32%" r="78%"><stop offset="0" stop-color="#faf6ff"/><stop offset=".55" stop-color="#d3c4f9"/><stop offset="1" stop-color="#9a82e2"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#mgF)"/><circle cx="11.5" cy="12.5" r="2.8" fill="#8068c8" opacity=".28"/><circle cx="21" cy="19.5" r="3.6" fill="#8068c8" opacity=".24"/><circle cx="19.5" cy="9.5" r="1.7" fill="#8068c8" opacity=".24"/><circle cx="12" cy="22" r="1.5" fill="#8068c8" opacity=".2"/></svg><svg class="moonCres" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button><span class="lbl">Noor Read</span></div>
       <button class="sbPrimary" id="open2" title="Open a PDF (Ctrl+O)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Open PDF…</span></button>
       <button class="sbBtn" id="homeClose" hidden title="Back to the open PDF"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="lbl">Back to reading</span></button>
       <nav id="sbNav" aria-label="Library">
@@ -230,18 +230,18 @@
 <div id="dropov" hidden>Drop a PDF to open it</div>
 <div id="defaultGuide" hidden role="dialog" aria-modal="true" aria-labelledby="defaultGuideTitle">
   <div class="guideCard">
-    <div class="guideEyebrow">Welcome to Moon Reader</div>
-    <h2 id="defaultGuideTitle">Make Moon Reader your default PDF app</h2>
-    <p>Windows Settings has opened alongside Moon Reader. Follow the illustrated steps below to make every PDF open here:</p>
+    <div class="guideEyebrow">Welcome to Noor Read</div>
+    <h2 id="defaultGuideTitle">Make Noor Read your default PDF app</h2>
+    <p>Windows Settings has opened alongside Noor Read. Follow the illustrated steps below to make every PDF open here:</p>
     <div class="guideStep">
       <h3>1. Select the current PDF app</h3>
-      <img src="guide-images/step-1.png" alt="Windows Settings Default apps page for Moon Reader. Click the current app beside .pdf, shown here as Firefox." />
-      <p>On the Moon Reader page under Default apps, click the app currently listed next to <strong>.pdf</strong> (it may be a different app than Firefox).</p>
+      <img src="guide-images/step-1.png" alt="Windows Settings Default apps page for Noor Read. Click the current app beside .pdf, shown here as Firefox." />
+      <p>On the Noor Read page under Default apps, click the app currently listed next to <strong>.pdf</strong> (it may be a different app than Firefox).</p>
     </div>
     <div class="guideStep">
-      <h3>2. Choose Moon Reader and set it as default</h3>
-      <img src="guide-images/step-2.png" alt="Windows app selection dialog with Moon Reader highlighted and the Set default button circled." />
-      <p>Select <strong>Moon Reader</strong> (look for its blue moon icon), then click <strong>Set default</strong>.</p>
+      <h3>2. Choose Noor Read and set it as default</h3>
+      <img src="guide-images/step-2.png" alt="Windows app selection dialog with Noor Read highlighted and the Set default button circled." />
+      <p>Select <strong>Noor Read</strong> (look for its blue moon icon), then click <strong>Set default</strong>.</p>
     </div>
     <div class="guideNote">Windows requires you to confirm which application opens PDF files. Keep this guide open while completing the steps in Settings.</div>
     <div class="guideActions"><button id="dismissDefaultGuide" type="button">Got it</button></div>

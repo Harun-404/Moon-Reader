@@ -61,7 +61,7 @@ test('closing the active tab hands over to a tab that is already loaded', async 
   assert.deepEqual(uncaught.map(String), []);
   assert.equal(pdfViews()[0].visible, true);
   assert.ok(pdfViews()[0].webContents.focused > before, 'focus moves to the remaining tab');
-  assert.ok(pdfViews()[0].webContents.js.some((j) => j.includes('mrTab.show')), 'the remaining tab is told to show its PDF');
+  assert.ok(pdfViews()[0].webContents.js.some((j) => j.includes('nrTab.show')), 'the remaining tab is told to show its PDF');
   const st = lastState(pdfViews()[0]);
   assert.ok(st && st.tabs.length === 1 && st.tabs[0].active, 'the strip no longer lists the closed tab');
 });

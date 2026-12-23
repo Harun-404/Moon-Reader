@@ -24,21 +24,21 @@ const PDFLib = require('../../www/lib/pdf-lib.min.js');
 const here = path.dirname(url.fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
 
-test.describe('Moon Reader smoke test', () => {
+test.describe('Noor Read smoke test', () => {
   test('open a PDF, draw a mark, save, and see it persist on disk', async () => {
     test.setTimeout(60000);
 
     // Isolated HOME/config dir, so this never touches a real ~/.config/PDFViewer
     // or collides with another run.
-    const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), 'moonreader-e2e-home-'));
-    const tmpDocs = await fs.mkdtemp(path.join(os.tmpdir(), 'moonreader-e2e-doc-'));
+    const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), 'noorread-e2e-home-'));
+    const tmpDocs = await fs.mkdtemp(path.join(os.tmpdir(), 'noorread-e2e-doc-'));
     const pdfPath = path.join(tmpDocs, 'smoke-test.pdf');
 
     // A minimal, real one-page PDF to open (pdf-lib, same tool the existing
     // unit tests already use to build fixtures).
     const doc = await PDFLib.PDFDocument.create();
     const page = doc.addPage([400, 600]);
-    page.drawText('Moon Reader smoke test fixture', { x: 40, y: 500, size: 16 });
+    page.drawText('Noor Read smoke test fixture', { x: 40, y: 500, size: 16 });
     await fs.writeFile(pdfPath, await doc.save());
 
     // --no-sandbox is only needed on Linux, where the test runs as root (no
@@ -67,7 +67,7 @@ test.describe('Moon Reader smoke test', () => {
       await expect(status).toHaveText(/Autosave (on|off)/, { timeout: 20000 });
 
       // On a fresh profile (as this isolated HOME always is) the app shows a
-      // first-run "set Moon Reader as your default PDF app" guide card. Its
+      // first-run "set Noor Read as your default PDF app" guide card. Its
       // card accepts pointer events and sits on top of the page, so dismiss
       // it first, the way a real first-time user would.
       const dismissGuide = win.locator('#dismissDefaultGuide');
@@ -101,7 +101,7 @@ test.describe('Moon Reader smoke test', () => {
     }
 
     // Verify at the file level, independent of the page's in-memory state:
-    // decode the PDF Moon Reader actually wrote and confirm a mark was stored
+    // decode the PDF Noor Read actually wrote and confirm a mark was stored
     // for page 0.
     const saved = await fs.readFile(pdfPath);
     const { unpackPdfForReader } = await import('../../www/pdf-incremental.mjs');

@@ -1,4 +1,4 @@
-/* Bounded decoder for Moon Reader's private PDF streams. Never inflate untrusted
+/* Bounded decoder for Noor Read's private PDF streams. Never inflate untrusted
  * annotation/original streams into an unbounded allocation. */
 export async function decodeBoundedStream(raw, filterName, maxBytes, label = 'PDF stream') {
   if (!(raw instanceof Uint8Array)) throw new Error(`${label} is not a byte stream`);
@@ -6,7 +6,7 @@ export async function decodeBoundedStream(raw, filterName, maxBytes, label = 'PD
   if (raw.byteLength > maxBytes) throw new Error(`${label} exceeds the compressed size limit`);
   if (!filterName) return raw.slice();
   if (filterName !== '/FlateDecode') throw new Error(`${label} uses an unsupported PDF filter`);
-  if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot safely decode Moon Reader metadata');
+  if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot safely decode Noor Read metadata');
 
   const decoder = new DecompressionStream('deflate');
   const reader = decoder.readable.getReader();

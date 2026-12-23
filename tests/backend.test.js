@@ -139,7 +139,7 @@ test('http: token, host check, static files, traversal', async () => {
     assert.equal((await fetch(`http://127.0.0.1:${t.port}/api/ping`)).status, 403, 'no token');
     assert.equal((await t.call('/api/ping')).status, 200);
     const idx = await fetch(`http://127.0.0.1:${t.port}/?t=${t.s.token}`);
-    assert.equal(idx.status, 200); assert.match(await idx.text(), /Moon Reader/);
+    assert.equal(idx.status, 200); assert.match(await idx.text(), /Noor Read/);
     assert.match(idx.headers.get('content-security-policy'), /default-src 'self'/);
     assert.equal((await fetch(`http://127.0.0.1:${t.port}/lib/pdf.min.mjs`)).headers.get('content-type'), 'text/javascript');
     assert.equal((await fetch(`http://127.0.0.1:${t.port}/..%2f..%2fpackage.json`)).status, 404);
@@ -164,38 +164,38 @@ test('http: open, read, full save, incremental save, external change -> recovery
 
     const fr = await t.call('/api/file?id=' + cur.id);
     assert.equal(fr.status, 200);
-    const rev0 = fr.headers.get('x-moonreader-revision');
-    assert.equal(rev0, sha(PDF)); assert.equal(fr.headers.get('x-moonreader-external-change'), '0');
+    const rev0 = fr.headers.get('x-noorread-revision');
+    assert.equal(rev0, sha(PDF)); assert.equal(fr.headers.get('x-noorread-external-change'), '0');
     assert.equal((await t.call('/api/file?id=deadbeef')).status, 409);
 
     // incremental save
-    let r = await t.call(`/api/save?id=${cur.id}&mode=append`, { method: 'POST', body: DELTA, headers: { 'X-MoonReader-Revision': rev0, 'X-MoonReader-Base-Length': String(Buffer.byteLength(PDF)) } });
+    let r = await t.call(`/api/save?id=${cur.id}&mode=append`, { method: 'POST', body: DELTA, headers: { 'X-NoorRead-Revision': rev0, 'X-NoorRead-Base-Length': String(Buffer.byteLength(PDF)) } });
     assert.equal(r.status, 200, await r.clone().text());
-    const rev1 = r.headers.get('x-moonreader-revision'); assert.equal(rev1, sha(PDF + DELTA));
+    const rev1 = r.headers.get('x-noorread-revision'); assert.equal(rev1, sha(PDF + DELTA));
     assert.equal(fs.readFileSync(f, 'utf8'), PDF + DELTA);
     // refused without a revision / for the wrong document / for a non-PDF
     assert.equal((await t.call(`/api/save?id=${cur.id}&mode=full`, { method: 'POST', body: PDF })).status, 428);
-    assert.equal((await t.call(`/api/save?id=nope&mode=full`, { method: 'POST', body: PDF, headers: { 'X-MoonReader-Revision': rev1 } })).status, 409);
-    assert.equal((await t.call(`/api/save?id=${cur.id}&mode=full`, { method: 'POST', body: 'hello world', headers: { 'X-MoonReader-Revision': rev1 } })).status, 400);
+    assert.equal((await t.call(`/api/save?id=nope&mode=full`, { method: 'POST', body: PDF, headers: { 'X-NoorRead-Revision': rev1 } })).status, 409);
+    assert.equal((await t.call(`/api/save?id=${cur.id}&mode=full`, { method: 'POST', body: 'hello world', headers: { 'X-NoorRead-Revision': rev1 } })).status, 400);
 
     // full save
     const full = PDF + '%rewritten\n';
-    r = await t.call(`/api/save?id=${cur.id}&mode=full`, { method: 'POST', body: full, headers: { 'X-MoonReader-Revision': rev1 } });
-    assert.equal(r.status, 200); const rev2 = r.headers.get('x-moonreader-revision'); assert.equal(rev2, sha(full));
+    r = await t.call(`/api/save?id=${cur.id}&mode=full`, { method: 'POST', body: full, headers: { 'X-NoorRead-Revision': rev1 } });
+    assert.equal(r.status, 200); const rev2 = r.headers.get('x-noorread-revision'); assert.equal(rev2, sha(full));
 
     // another program edits the file: append says "need full", a full save goes to a recovery copy and the original is untouched
     fs.writeFileSync(f, 'EXTERNAL%PDF');
-    r = await t.call(`/api/save?id=${cur.id}&mode=append`, { method: 'POST', body: DELTA, headers: { 'X-MoonReader-Revision': rev2, 'X-MoonReader-Base-Length': String(Buffer.byteLength(full)) } });
-    assert.equal(r.status, 409); assert.equal(r.headers.get('x-moonreader-need-full'), '1');
-    r = await t.call(`/api/save?id=${cur.id}&mode=full`, { method: 'POST', body: full + '%mine\n', headers: { 'X-MoonReader-Revision': rev2 } });
-    assert.equal(r.status, 200); assert.equal(r.headers.get('x-moonreader-recovery'), '1');
+    r = await t.call(`/api/save?id=${cur.id}&mode=append`, { method: 'POST', body: DELTA, headers: { 'X-NoorRead-Revision': rev2, 'X-NoorRead-Base-Length': String(Buffer.byteLength(full)) } });
+    assert.equal(r.status, 409); assert.equal(r.headers.get('x-noorread-need-full'), '1');
+    r = await t.call(`/api/save?id=${cur.id}&mode=full`, { method: 'POST', body: full + '%mine\n', headers: { 'X-NoorRead-Revision': rev2 } });
+    assert.equal(r.status, 200); assert.equal(r.headers.get('x-noorread-recovery'), '1');
     assert.equal(fs.readFileSync(f, 'utf8'), 'EXTERNAL%PDF');
     const rec = fs.readdirSync(t.store.paths.recovery); assert.equal(rec.length, 1);
-    assert.match(rec[0], /^doc\.moon-reader-recovery-\d{8}-\d{6}-\d{3}-\d+\.pdf$/);
+    assert.match(rec[0], /^doc\.noor-read-recovery-\d{8}-\d{6}-\d{3}-\d+\.pdf$/);
     assert.equal(fs.readFileSync(path.join(t.store.paths.recovery, rec[0]), 'utf8'), full + '%mine\n');
     // later saves keep updating the recovery copy, still never the original
-    const rrev = r.headers.get('x-moonreader-revision');
-    r = await t.call(`/api/save?id=${cur.id}&mode=full`, { method: 'POST', body: full + '%mine2\n', headers: { 'X-MoonReader-Revision': rrev } });
+    const rrev = r.headers.get('x-noorread-revision');
+    r = await t.call(`/api/save?id=${cur.id}&mode=full`, { method: 'POST', body: full + '%mine2\n', headers: { 'X-NoorRead-Revision': rrev } });
     assert.equal(r.status, 200); assert.equal(fs.readFileSync(f, 'utf8'), 'EXTERNAL%PDF');
   } finally { await t.close(); }
 });
@@ -205,12 +205,12 @@ test('http: change made outside while closed is reported on the next open', asyn
   try {
     const f = path.join(t.d, 'x.pdf'); fs.writeFileSync(f, PDF);
     await t.s.setCurrent(f);
-    let r = await t.call(`/api/save?id=${idOf(f)}&mode=full`, { method: 'POST', body: PDF + '%a\n', headers: { 'X-MoonReader-Revision': sha(PDF) } });
+    let r = await t.call(`/api/save?id=${idOf(f)}&mode=full`, { method: 'POST', body: PDF + '%a\n', headers: { 'X-NoorRead-Revision': sha(PDF) } });
     assert.equal(r.status, 200);
     fs.writeFileSync(f, PDF + '%edited elsewhere\n');
     await t.s.setCurrent(f);
     r = await t.call('/api/file?id=' + idOf(f));
-    assert.equal(r.headers.get('x-moonreader-external-change'), '1');
+    assert.equal(r.headers.get('x-noorread-external-change'), '1');
   } finally { await t.close(); }
 });
 
@@ -221,10 +221,10 @@ test('http: a second window cannot save a PDF another window holds', async () =>
     await t.s.setCurrent(f);
     const s2 = t.server.newSession(null); await s2.setCurrent(f);
     assert.equal(s2.hasLock, false); assert.equal(t.s.hasLock, true);
-    const r = await fetch(`http://127.0.0.1:${t.port}/api/save?id=${idOf(f)}&mode=full`, { method: 'POST', body: PDF + '%x\n', headers: { 'X-Token': s2.token, 'X-MoonReader-Revision': sha(PDF) } });
-    assert.equal(r.status, 409); assert.match(await r.text(), /already open for editing in another Moon Reader window/);
+    const r = await fetch(`http://127.0.0.1:${t.port}/api/save?id=${idOf(f)}&mode=full`, { method: 'POST', body: PDF + '%x\n', headers: { 'X-Token': s2.token, 'X-NoorRead-Revision': sha(PDF) } });
+    assert.equal(r.status, 409); assert.match(await r.text(), /already open for editing in another Noor Read window/);
     t.server.dropSession(t.s);                               // first window closes: the lock is free again
-    const r2 = await fetch(`http://127.0.0.1:${t.port}/api/save?id=${idOf(f)}&mode=full`, { method: 'POST', body: PDF + '%x\n', headers: { 'X-Token': s2.token, 'X-MoonReader-Revision': sha(PDF) } });
+    const r2 = await fetch(`http://127.0.0.1:${t.port}/api/save?id=${idOf(f)}&mode=full`, { method: 'POST', body: PDF + '%x\n', headers: { 'X-Token': s2.token, 'X-NoorRead-Revision': sha(PDF) } });
     assert.equal(r2.status, 200);
   } finally { await t.close(); }
 });

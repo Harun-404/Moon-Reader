@@ -8,7 +8,7 @@ const fs = require('fs');
 const DATA_DIR = path.join(app.getPath('appData'), 'PDFViewer');
 const CHROMIUM_DIR = 'electron';                                   // Chromium's own profile, inside DATA_DIR
 app.setPath('userData', path.join(DATA_DIR, CHROMIUM_DIR));
-app.setAppUserModelId('com.moonreader.app');
+app.setAppUserModelId('com.noorread.app');
 
 // lighter Chromium: no translate / media router / background networking (this app never uses them)
 app.commandLine.appendSwitch('disable-features', 'Translate,TranslateUI,MediaRouter,OptimizationHints,AutofillServerCommunication,CalculateNativeWinOcclusion');
@@ -60,13 +60,13 @@ else {
     const file = fileFromArgv(argv, cwd);
     if (tabs) tabs.open(file);
   });
-  app.whenReady().then(start).catch((e) => { log(`Startup failed: ${e && e.stack || e}`, 'ERROR'); logger.flush(); dialog.showErrorBox('Moon Reader', `Moon Reader could not start:\n${e && e.message}`); app.quit(); });
+  app.whenReady().then(start).catch((e) => { log(`Startup failed: ${e && e.stack || e}`, 'ERROR'); logger.flush(); dialog.showErrorBox('Noor Read', `Noor Read could not start:\n${e && e.message}`); app.quit(); });
 }
 
 async function start() {
   logger.cleanup();
-  log('Moon Reader starting.');
-  logger.dbgRaw(`===== Moon Reader debug log · started ${new Date().toISOString()} · pid ${process.pid} · Electron ${process.versions.electron} · Chromium ${process.versions.chrome} · ${process.platform} ${process.arch} =====`);
+  log('Noor Read starting.');
+  logger.dbgRaw(`===== Noor Read debug log · started ${new Date().toISOString()} · pid ${process.pid} · Electron ${process.versions.electron} · Chromium ${process.versions.chrome} · ${process.platform} ${process.arch} =====`);
   Menu.setApplicationMenu(null);
 
   // the page is local and needs no browser permissions (camera, notifications, ...)
@@ -91,13 +91,13 @@ async function start() {
     },
   });
   await server.listen();
-  // the dictionary connection is only a convenience for later lookups: open it once the window is up, not while Moon Reader is starting
+  // the dictionary connection is only a convenience for later lookups: open it once the window is up, not while Noor Read is starting
   setTimeout(() => { dict.warm('cambridge'); setInterval(() => dict.warm('cambridge'), 50000).unref(); }, 8000).unref();
 
   tabs = createTabs({
     server, store, dataDir: DATA_DIR, wirePage, prewarm: true,
     windowOptions: {
-      width: 1150, height: 820, minWidth: 480, minHeight: 360, show: false, backgroundColor: '#0b0b0d', title: 'Moon Reader', frame: false,
+      width: 1150, height: 820, minWidth: 480, minHeight: 360, show: false, backgroundColor: '#0b0b0d', title: 'Noor Read', frame: false,
       ...(app.isPackaged ? {} : { icon: path.join(__dirname, 'build', 'icon.ico') }),
       webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, webSecurity: true, backgroundThrottling: false,
         v8CacheOptions: 'bypassHeatCheck' },   // keep the compiled copy of the page script and pdf.js after the first run (not only after a few)
@@ -116,14 +116,14 @@ function startUpdater() {
   setTimeout(() => updater.check(), 5000).unref();
 }
 
-// First run only: open Windows' "Default apps" page for Moon Reader next to the in-app guide. Windows insists that the
+// First run only: open Windows' "Default apps" page for Noor Read next to the in-app guide. Windows insists that the
 // person confirms the .pdf choice themselves, so this can only point at the right page.
 function maybeOpenDefaultAppsSettings() {
   if (process.platform !== 'win32' || !app.isPackaged) return;
   const marker = path.join(DATA_DIR, 'guide-settings-opened');
   if (store.guideDismissed() || fs.existsSync(marker)) return;
   try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(marker, '1'); } catch {}
-  setTimeout(() => { shell.openExternal('ms-settings:defaultapps?registeredAppUser=MoonReader').catch(() => shell.openExternal('ms-settings:defaultapps').catch(() => {})); }, 3000);
+  setTimeout(() => { shell.openExternal('ms-settings:defaultapps?registeredAppUser=NoorRead').catch(() => shell.openExternal('ms-settings:defaultapps').catch(() => {})); }, 3000);
 }
 
 // Window controls for the frameless window — called from the page's own min/max/close buttons.
@@ -147,5 +147,5 @@ function wirePage(wc, win) {
 }
 
 app.on('window-all-closed', () => { if (!updater?.install()) app.quit(); });
-app.on('before-quit', () => { try { log('Moon Reader closing.'); logger.flush(); } catch {} });
+app.on('before-quit', () => { try { log('Noor Read closing.'); logger.flush(); } catch {} });
 app.on('will-quit', () => { try { server && server.close(); } catch {} });

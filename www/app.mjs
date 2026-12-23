@@ -30,7 +30,7 @@ if (window.winctl) {
 
 /* ---------- debug log (Settings > Debug log) ----------
    Off by default, and when it is off every dbg() call returns on its first line and no listener is installed, so there is no cost.
-   When on (decided by the server when Moon Reader starts, so the log really starts at launch), events are queued in memory,
+   When on (decided by the server when Noor Read starts, so the log really starts at launch), events are queued in memory,
    formatted and sent in small batches while the browser is idle-ish (every 1.5 s), and the server appends them to
    %APPDATA%\PDFViewer\logs\debug-<pid>.log next to its own events. Nothing here ever blocks drawing, scrolling or saving. */
 const DBG = { on: null, q: [], t0: performance.now(), timer: 0, last: Object.create(null) };
@@ -118,7 +118,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = './lib/pdf.worker.min.mjs';
    by the first getDocument(), so the very first PDF waited for the worker to download, compile and start. */
 let mainPdfWorker = null;
 function pdfWorker() {
-  try { if (!mainPdfWorker || mainPdfWorker.destroyed) mainPdfWorker = new pdfjsLib.PDFWorker({ name: 'moonreader' }); } catch { mainPdfWorker = null; }
+  try { if (!mainPdfWorker || mainPdfWorker.destroyed) mainPdfWorker = new pdfjsLib.PDFWorker({ name: 'noorread' }); } catch { mainPdfWorker = null; }
   return mainPdfWorker;
 }
 const PDF_OPTS = { cMapUrl: './lib/cmaps/', cMapPacked: true, standardFontDataUrl: './lib/standard_fonts/', wasmUrl: './lib/wasm/', iccUrl: './lib/iccs/', isEvalSupported: false, enableXfa: false };
@@ -370,7 +370,7 @@ function softIn(flash) {
   document.body.animate([{ opacity: flash ? .35 : .55 }, { opacity: 1 }], { duration: (flash ? 760 : 340) * k, easing: ease });
   if (flash) $('#wrap').animate([{ transform: 'scale(.988)' }, { transform: 'none' }], { duration: 760 * k, easing: ease });
 }
-window.mrTab = {
+window.nrTab = {
   painted: () => new Promise(res => {
     const check = () => (!opening && (homeOpen || pdfDoc)) ? requestAnimationFrame(() => requestAnimationFrame(() => { delete document.documentElement.dataset.boot; res(); })) : setTimeout(check, 30);
     check();
@@ -483,10 +483,10 @@ $('#clearLibrary').onclick = async () => {
 };
 $('#clearAll').onclick = async () => {
   if (!await askDelete({
-    title: 'Delete EVERYTHING Moon Reader has saved?',
+    title: 'Delete EVERYTHING Noor Read has saved?',
     items: ['All your settings', 'The dictionary cache', `Your whole bookshelf${libList.length ? ` (${plural(libList.length, 'entry', 'entries')})` : ''} with covers, reading progress and collections`,
       'Your reading log and widget layout', 'Kept copies of dropped files, recovery copies of unsaved edits and revision records'],
-    keep: 'PDF files that are on your computer are not touched. This cannot be undone, and Moon Reader will reload.', phrase: 'I want to delete everything', action: 'Delete everything' })) return;
+    keep: 'PDF files that are on your computer are not touched. This cannot be undone, and Noor Read will reload.', phrase: 'I want to delete everything', action: 'Delete everything' })) return;
   try { await call('/api/clear-all', { method: 'POST' }); await playSound('delete'); await new Promise(r => setTimeout(r, 600)); } catch {}   // let it be heard before the reload
   location.reload();
 };
@@ -748,7 +748,7 @@ const call = (p, o = {}) => {
 };
 const ping = () => call('/api/ping').catch(() => {});
 setInterval(ping, 5000); document.addEventListener('visibilitychange', ping); addEventListener('focus', ping);   // heartbeat: lets the launcher know the window is still open
-call('/api/version').then(r => r.text()).then(v => $('#ver').textContent = 'Moon Reader v' + v).catch(() => {});
+call('/api/version').then(r => r.text()).then(v => $('#ver').textContent = 'Noor Read v' + v).catch(() => {});
 call('/api/settings').then(r => r.json()).then(c => { Object.assign(cfg, c); cfg.custom ||= []; cfg.tc = { ...TC_DEF, ...(c.tc || {}) }; cfg.wallpaper ||= ''; took(cfg); syncSet(); widgets && widgets.sync(); applyPerf(); applyAnim(); applyToolColor(); applyDark(); applyVeil(); moveInd(true); }).catch(() => {});
 applyPerf(); applyAnim();
 /* Only one open at a time: a second click / drop while one is running would race it (two loads writing into the same pages). */
@@ -774,7 +774,7 @@ async function openCurrent() {
     const fr = await call('/api/file?id=' + encodeURIComponent(r.id));
     if (!fr.ok) throw new Error('file request failed: ' + fr.status);
     dbg('open-file', { name: r.name, id: r.id, bytes: fr.headers.get('content-length') });
-    await load(await fr.arrayBuffer(), r.name, r.id, fr.headers.get('X-MoonReader-Revision'), fr.headers.get('X-MoonReader-External-Change') === '1');
+    await load(await fr.arrayBuffer(), r.name, r.id, fr.headers.get('X-NoorRead-Revision'), fr.headers.get('X-NoorRead-External-Change') === '1');
     (window.requestIdleCallback ? requestIdleCallback(uploadThumb, { timeout: 4000 }) : setTimeout(uploadThumb, 1500));   // never in the middle of the first render
     return true;
   } catch (e) {
@@ -846,7 +846,7 @@ async function openDroppedNow(f, zone) {
     if (!(await flush())) return;
     if (zone) window.tabdrag?.place(zone);   // dropped on a pane edge: the new tab goes on that side of this pane
     // the page cannot see where a dropped file lives; the desktop shell supplies the real path (without it, a copy is kept below)
-    let fp = ''; try { fp = (window.moonReader && window.moonReader.pathForFile(f)) || ''; } catch {}   // the desktop shell reads the real path from the OS drop
+    let fp = ''; try { fp = (window.noorRead && window.noorRead.pathForFile(f)) || ''; } catch {}   // the desktop shell reads the real path from the OS drop
     const q = fp ? `path=${encodeURIComponent(fp)}` : `name=${encodeURIComponent(f.name)}&size=${f.size}&mtime=${f.lastModified}`;
     let j = await (await call('/api/locate?' + q, { method: 'POST' })).json();
     if (j.routed) { status('Ready', 'ok'); return; }
@@ -1200,7 +1200,7 @@ function tagItem(t, n, on) {
   b.innerHTML = `<i class="dot"></i><span class="lbl">${esc(t)}</span><b class="n">${n}</b>`;
   b.onclick = () => setNav('tag:' + t);
   b.oncontextmenu = ev => { ev.preventDefault(); showTagCtx(t, ev.clientX, ev.clientY); };
-  b.ondragstart = ev => { if (dragIds) return; dragTag = t; ev.dataTransfer.setData('text/x-moonreader-tag', t); ev.dataTransfer.effectAllowed = 'move'; setTimeout(() => b.classList.add('dragging'), 0); };
+  b.ondragstart = ev => { if (dragIds) return; dragTag = t; ev.dataTransfer.setData('text/x-noorread-tag', t); ev.dataTransfer.effectAllowed = 'move'; setTimeout(() => b.classList.add('dragging'), 0); };
   b.ondragend = () => { dragTag = null; clearDropMarks(); };
   b.ondragover = ev => {
     if (dragIds) { ev.preventDefault(); b.classList.add('drop'); }
@@ -1386,7 +1386,7 @@ function makeCard(e) {
   tally.onclick = ev => { ev.stopPropagation(); setGuestIds([e.id], !e.guest); };
   c.querySelector('.cv').append(tally);
   c.oncontextmenu = ev => { ev.preventDefault(); showCtx(e, ev.clientX, ev.clientY); };
-  c.ondragstart = ev => { dragIds = selMode && selected.has(e.id) ? [...selected] : [e.id]; ev.dataTransfer.setData('text/x-moonreader', dragIds.join(',')); ev.dataTransfer.effectAllowed = 'copyMove'; $('#home').classList.add('dragcards'); setTimeout(() => c.classList.add('dragging'), 0); };
+  c.ondragstart = ev => { dragIds = selMode && selected.has(e.id) ? [...selected] : [e.id]; ev.dataTransfer.setData('text/x-noorread', dragIds.join(',')); ev.dataTransfer.effectAllowed = 'copyMove'; $('#home').classList.add('dragcards'); setTimeout(() => c.classList.add('dragging'), 0); };
   c.ondragend = () => { dragIds = null; $('#home').classList.remove('dragcards'); document.querySelectorAll('.card.dragging,.card.dropbefore').forEach(x => x.classList.remove('dragging', 'dropbefore')); };
   c.ondragover = ev => { if (dragIds && !dragIds.includes(e.id)) { ev.preventDefault(); c.classList.add('dropbefore'); } };
   c.ondragleave = () => c.classList.remove('dropbefore');
@@ -1824,10 +1824,10 @@ async function load(buf, name, id, revision, externalChanged = false) {
   if (resumePage > 1 && resumePage <= n) { view.scrollTop = pages[resumePage - 1].el.offsetTop + pagesEl.offsetTop - 8; updatePage(); }   // pick up where you left off
   resumePage = 0;
   if (noSave) status(viewOnly ? 'View only – this PDF is open in another tab' : 'Encrypted PDF – you can read it, but marks cannot be saved', 'bad');
-  else if (externalChangeOnLoad) status('This PDF changed outside Moon Reader. Its visible content is preserved; older marks are no longer editable.', 'bad');
-  else if (invalidMetadataOnLoad) status('Some invalid Moon Reader annotation metadata was ignored. The visible PDF was preserved.', 'bad');
+  else if (externalChangeOnLoad) status('This PDF changed outside Noor Read. Its visible content is preserved; older marks are no longer editable.', 'bad');
+  else if (invalidMetadataOnLoad) status('Some invalid Noor Read annotation metadata was ignored. The visible PDF was preserved.', 'bad');
   else status(cfg.as ? 'Autosave on' : 'Autosave off', cfg.as ? 'ok' : '');
-  document.title = 'Moon Reader';
+  document.title = 'Noor Read';
   if (n0 > 1) fillRemainingSizes(myGen, doc, n0);
 }
 /* Corrects every page-2-onward placeholder size (set to page 1's size in load(), above) in the background,
@@ -2751,7 +2751,7 @@ function save() {
         again = false; const mine = rev; const sT = performance.now(); dbg('save-start', { rev: mine, as: cfg.as, incr: !!pdfSession });
         status('Saving…', 'busy');
         const activeSession = pdfSession;
-        let pending = null, body = null, mode = 'full', headers = { 'X-MoonReader-Revision': docRevision || '' };
+        let pending = null, body = null, mode = 'full', headers = { 'X-NoorRead-Revision': docRevision || '' };
         if (activeSession) {
           const neededPages = new Set();
           for (const k of Object.keys(pageEditSeq)) {
@@ -2766,7 +2766,7 @@ function save() {
           pending = activeSession.buildDeltaSync(ann, pageEditSeq, metaSeq, cfg, rasterizeTextForPdf, prepared);
           mode = pending.isFullFile ? 'full' : 'append';
           body = pending.isFullFile ? new Blob(activeSession.getFullParts(pending), { type: 'application/pdf' }) : pending.deltaBytes;
-          if (!pending.isFullFile) headers['X-MoonReader-Base-Length'] = String(pending.expectedBaseLength);
+          if (!pending.isFullFile) headers['X-NoorRead-Base-Length'] = String(pending.expectedBaseLength);
           dbg('save-built', { ms: Math.round(performance.now() - sT), bytes: body.byteLength ?? body.size, mode, dirtyPages: neededPages.size });
         } else {
           body = await buildLegacyFallbackPdf();
@@ -2779,22 +2779,22 @@ function save() {
             method: 'POST', body, signal: ac.signal, headers
           });
         } finally { clearTimeout(to); }
-        if (activeSession && r.status === 409 && r.headers.get('X-MoonReader-Need-Full') === '1') {
+        if (activeSession && r.status === 409 && r.headers.get('X-NoorRead-Need-Full') === '1') {
           const fullBlob = new Blob(activeSession.getFullParts(pending), { type: 'application/pdf' });
           const ac2 = new AbortController(), to2 = setTimeout(() => ac2.abort(), 60000);
           try {
             r = await call('/api/save?id=' + encodeURIComponent(docId || '') + '&mode=full', {
               method: 'POST', body: fullBlob, signal: ac2.signal,
-              headers: { 'X-MoonReader-Revision': docRevision || '' }
+              headers: { 'X-NoorRead-Revision': docRevision || '' }
             });
           } finally { clearTimeout(to2); }
         }
         if (!r.ok) { const e = new Error(await r.text()); e.status = r.status; throw e; }
         if (g !== gen) return true;
         if (activeSession && pending) activeSession.commitSave(pending);
-        const nextRevision = r.headers.get('X-MoonReader-Revision');
+        const nextRevision = r.headers.get('X-NoorRead-Revision');
         if (nextRevision) docRevision = nextRevision;
-        recoveryMode = r.headers.get('X-MoonReader-Recovery') === '1';
+        recoveryMode = r.headers.get('X-NoorRead-Recovery') === '1';
         dbg('save-ok', { ms: Math.round(performance.now() - sT), status: r.status, recovery: recoveryMode, stale: mine !== rev });
         if (mine === rev) dirty = false;   // edits made during the save stay "unsaved"
         fails = 0;
@@ -2807,7 +2807,7 @@ function save() {
       ok = false; console.error(e); fails++; dbg('save-fail', { status: e && e.status, msg: String((e && e.message) || '').slice(0, 200), fails });
       if (g === gen) {
         if (e && e.status === 409) {
-          status('Save refused: the document changed or is locked by another Moon Reader window. Your edits remain open and unsaved.', 'bad');
+          status('Save refused: the document changed or is locked by another Noor Read window. Your edits remain open and unsaved.', 'bad');
         } else if (cfg.as) {
           const wait = Math.min(30000, 2000 * fails);
           status('Save failed – retrying… ' + String((e && e.message) || '').slice(0, 90), 'bad');

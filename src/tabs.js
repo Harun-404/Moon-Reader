@@ -150,8 +150,8 @@ function createTabs({ server, store, dataDir, preload, windowOptions, wirePage, 
     if (!opts.secondary) try { fs.writeFileSync(stateFile, JSON.stringify({ files: tabs.map((t) => t.s.cur).filter(Boolean), active: active && active.s.cur })); } catch {}   // only the first window is remembered
   }
   const run = (t, js) => { const wc = wcOf(t); if (!wc) return; wc.executeJavaScript(js).catch(() => {}); };
-  const show = (t, flash, slide) => { if (t.s.cur) run(t, `window.mrTab&&window.mrTab.show(${!!flash},${!!slide})`); };
-  function arrive(t) { const slide = t !== active && !!t.s.cur; if (slide) run(t, 'window.mrTab&&window.mrTab.park&&window.mrTab.park()'); activate(t); show(t, true, slide); const wc = wcOf(t); if (wc) wc.send('tabs:flash', t.id); }   // "it is already open"
+  const show = (t, flash, slide) => { if (t.s.cur) run(t, `window.nrTab&&window.nrTab.show(${!!flash},${!!slide})`); };
+  function arrive(t) { const slide = t !== active && !!t.s.cur; if (slide) run(t, 'window.nrTab&&window.nrTab.park&&window.nrTab.park()'); activate(t); show(t, true, slide); const wc = wcOf(t); if (wc) wc.send('tabs:flash', t.id); }   // "it is already open"
   function ensureChrome() {
     if (chromeAlive()) return chrome;
     const view = new WebContentsView({ webPreferences: windowOptions.webPreferences });
@@ -239,7 +239,7 @@ function createTabs({ server, store, dataDir, preload, windowOptions, wirePage, 
     const later = (fn) => { if (wait > 0) setTimeout(fn, wait); else fn(); };
     if (own && !own.s.cur) {   // an empty tab: the PDF loads underneath, and the Library slides away once it is painted
       sh.noPark = true; clearTimeout(sh.safeT); sh.safeT = setTimeout(closeShelf, 10000);
-      own.s.setCurrent(file).then(() => store.addRecent(file)).then(() => own.wc.loadURL(pageUrl(own.s))).then(() => Promise.race([own.wc.executeJavaScript('window.mrTab.painted()').catch(() => {}), new Promise((r) => setTimeout(r, 1500))])).then(() => { publish(); closeShelf(); }).catch(() => closeShelf());
+      own.s.setCurrent(file).then(() => store.addRecent(file)).then(() => own.wc.loadURL(pageUrl(own.s))).then(() => Promise.race([own.wc.executeJavaScript('window.nrTab.painted()').catch(() => {}), new Promise((r) => setTimeout(r, 1500))])).then(() => { publish(); closeShelf(); }).catch(() => closeShelf());
       return 'hold';
     }
     const safety = (ms) => { clearTimeout(sh.safeT); sh.safeT = setTimeout(() => { closeShelf(); }, ms); };   // the page normally closes the shelf itself; this is only for a path where it does not
@@ -351,13 +351,13 @@ function createTabs({ server, store, dataDir, preload, windowOptions, wirePage, 
     for (const x of visiblePanes()) { if (x === t) continue; if (x.lazy) loadLazy(x); else if (!before.has(x.id)) show(x); }
     // The tab we just left may still have its bookshelf open (or be halfway through closing it). Settle it now, out of sight,
     // so it does not slide away in front of the person when they come back to it.
-    if (!hold && prev && prev !== t && !visiblePanes().includes(prev)) run(prev, 'window.mrTab&&window.mrTab.leave()');
+    if (!hold && prev && prev !== t && !visiblePanes().includes(prev)) run(prev, 'window.nrTab&&window.nrTab.leave()');
     const wc = wcOf(t);
     if (wc) wc.focus();
     if (hold) swapTo(t, hold, g, g.swap);
     else if (t.lazy) loadLazy(t);   // restored at launch but never looked at: its page loads (and opens its PDF) only now
     else {
-      run(t, 'window.mrTab&&window.mrTab.sync()');   // settings changed in another tab
+      run(t, 'window.nrTab&&window.nrTab.sync()');   // settings changed in another tab
       show(t);   // a PDF tab always shows its PDF, not the bookshelf
     }
     publish();
@@ -367,16 +367,16 @@ function createTabs({ server, store, dataDir, preload, windowOptions, wirePage, 
     const wc = wcOf(t);
     try {
       if (!wc) return;
-      if (t.lazy) await Promise.race([Promise.resolve(loadLazy(t)).then(() => wc.executeJavaScript('window.mrTab.painted()')), pause(3000)]);   // load it underneath, then wait for its first picture
+      if (t.lazy) await Promise.race([Promise.resolve(loadLazy(t)).then(() => wc.executeJavaScript('window.nrTab.painted()')), pause(3000)]);   // load it underneath, then wait for its first picture
       else await Promise.race([wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))'), pause(1200)]);   // it was hidden: let it paint now that it is shown
     } catch {}
     if (!alive() || g.swap !== seq) return;   // a newer switch took over
     holds.delete(hold); g.swap = 0;
     applyVisibility();
-    if (tabs.includes(hold) && !visiblePanes().includes(hold)) run(hold, 'window.mrTab&&window.mrTab.leave()');
-    if (tabs.includes(t)) { run(t, 'window.mrTab&&window.mrTab.sync()'); show(t); }
+    if (tabs.includes(hold) && !visiblePanes().includes(hold)) run(hold, 'window.nrTab&&window.nrTab.leave()');
+    if (tabs.includes(t)) { run(t, 'window.nrTab&&window.nrTab.sync()'); show(t); }
   }
-  // A tab restored at launch is created but not loaded: with 5 tabs open last time, starting Moon Reader used to start 5 pages, 5 PDF parsers
+  // A tab restored at launch is created but not loaded: with 5 tabs open last time, starting Noor Read used to start 5 pages, 5 PDF parsers
   // and 5 sets of render workers at once. Now only the tab you land on does; the rest load the moment you click them.
   function loadLazy(t) {
     if (!t.lazy) return;
@@ -408,7 +408,7 @@ function createTabs({ server, store, dataDir, preload, windowOptions, wirePage, 
     wc.on('did-finish-load', () => { t.paneSig = ''; layout(); });
     wc.on('will-prevent-unload', (e) => {
       activate(t);
-      const c = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Close tab', 'Stay'], defaultId: 1, cancelId: 1, title: 'Moon Reader', message: 'This PDF has unsaved changes.', detail: 'Close anyway? Unsaved edits may be lost.' });
+      const c = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Close tab', 'Stay'], defaultId: 1, cancelId: 1, title: 'Noor Read', message: 'This PDF has unsaved changes.', detail: 'Close anyway? Unsaved edits may be lost.' });
       if (c === 0) e.preventDefault(); else closing = false;
     });
     wc.on('destroyed', () => removed(t));
@@ -416,14 +416,14 @@ function createTabs({ server, store, dataDir, preload, windowOptions, wirePage, 
     const first = !active;
     if (first) activate(t); else publish();
     await wc.loadURL(pageUrl(s, '', !!opts.place));
-    const painted = wc.executeJavaScript('window.mrTab.painted()').catch(() => {});
+    const painted = wc.executeJavaScript('window.nrTab.painted()').catch(() => {});
     await Promise.race([painted, new Promise((r) => setTimeout(r, 1500))]);
     if (first && !file && alive() && soloEmpty(t)) openShelf(t).catch(() => {});
     if (first || !alive() || !tabs.includes(t)) return t;
     if (deferred) ownPane = seat(t, opts.place, opts.group);   // now it takes its place
     win.contentView.addChildView(view);   // raise it above the others
     activate(t, ownPane);
-    wc.executeJavaScript('window.mrTab.enter()').catch(() => {});
+    wc.executeJavaScript('window.nrTab.enter()').catch(() => {});
     return t;
   }
   function removed(t) {
@@ -463,10 +463,10 @@ function createTabs({ server, store, dataDir, preload, windowOptions, wirePage, 
       const last = !closing && !opts.secondary && tabs.length === 1 && !!t.s.cur;
       if (!t.lazy) {
         // a page that is busy (or stuck) must not hold the whole app: give the save a generous but limited time
-        try { saved = await withTimeout(wc.executeJavaScript('window.mrTab?window.mrTab.flush():true'), 10000, true); } catch {}
+        try { saved = await withTimeout(wc.executeJavaScript('window.nrTab?window.nrTab.flush():true'), 10000, true); } catch {}
         if (saved === false) { closing = false; return activate(t); }   // save failed: keep the tab
         // with nothing unsaved, let the page stop its renderers and timers first, so closing it is quick instead of one big teardown
-        if (!last) try { clean = await withTimeout(wc.executeJavaScript('window.mrTab?window.mrTab.prepareClose():false'), 1500, false); } catch {}
+        if (!last) try { clean = await withTimeout(wc.executeJavaScript('window.nrTab?window.nrTab.prepareClose():false'), 1500, false); } catch {}
       }
       // The last PDF tab does not close. The Library view slides in over the PDF, and only then, out of sight, the tab is emptied.
       if (last) {
@@ -586,7 +586,7 @@ function createTabs({ server, store, dataDir, preload, windowOptions, wirePage, 
   }
 
   ipcMain.on('tabs:ready', () => { for (const t of tabs) t.paneSig = ''; publish(); layout(); });
-  const full = (me) => run(me, `window.mrTab&&window.mrTab.say('Up to ${L.MAX_PANES} panes fit side by side','bad')`);
+  const full = (me) => run(me, `window.nrTab&&window.nrTab.say('Up to ${L.MAX_PANES} panes fit side by side','bad')`);
   // ---- split / move: the things you can do to panes ---------------------------------------------------------------
   // A new, empty pane (the bookshelf) beside the pane of `me`.
   async function splitDirection(me, zone) {
@@ -869,7 +869,7 @@ function createTabs({ server, store, dataDir, preload, windowOptions, wirePage, 
   ipcMain.on('shelf:leaving', (e) => {
     const sh = shelf, t = sh && e.sender === sh.wc ? sh.target : null;
     if (!t || sh.noPark || !tabs.includes(t) || active !== t) return;   // another tab takes over (or is about to): it does its own slide
-    sh.parked = t; run(t, 'window.mrTab&&window.mrTab.park&&window.mrTab.park()');
+    sh.parked = t; run(t, 'window.nrTab&&window.nrTab.park&&window.nrTab.park()');
   });
   ipcMain.on('settings:open', (e, at) => { const t = tabs.find((x) => x.wc === e.sender); if (t) openSettings(t, at).catch(() => {}); });
   ipcMain.on('settings:saved', (e) => { if (shelf && e.sender === shelf.wc) for (const t of tabs) { const wc = wcOf(t); if (wc) wc.send('settings:changed'); } });

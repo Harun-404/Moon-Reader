@@ -1,5 +1,5 @@
 'use strict';
-// One DocSession per Moon Reader window: which PDF the window shows, its revision, and the per-document lock.
+// One DocSession per Noor Read window: which PDF the window shows, its revision, and the per-document lock.
 //
 // The lock stops two windows from editing the SAME PDF at once (each autosave would silently erase the other's
 // edits). It is an in-process registry now - all windows live in one Electron process - instead of a named mutex.

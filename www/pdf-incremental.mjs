@@ -1,8 +1,8 @@
 /*
- * Incremental PDF reader and writer for Moon Reader (ISO 32000-1 §7.5.6 & §7.5.8).
+ * Incremental PDF reader and writer for Noor Read (ISO 32000-1 §7.5.6 & §7.5.8).
  *
  * Instead of re-parsing, re-embedding PVOrig, and rewriting the entire PDF on every
- * autosave, Moon Reader appends only changed objects, an updated xref section (or
+ * autosave, Noor Read appends only changed objects, an updated xref section (or
  * /Type /XRef stream for cross-reference-stream PDFs), and a trailer linking /Prev
  * back to the previous cross-reference section.
  */
@@ -699,7 +699,7 @@ export async function unpackPdfForReader(fileBytes, externalChanged, PDFLib, opt
       }
       return { packed: false, enc: false, canIncremental: false };
     } catch (fallbackErr) {
-      console.warn('Moon Reader metadata was invalid; using the visible PDF instead.', fallbackErr || indexErr);
+      console.warn('Noor Read metadata was invalid; using the visible PDF instead.', fallbackErr || indexErr);
       return { packed: false, enc: false, invalidMetadata: true, canIncremental: false };
     }
   }
@@ -727,7 +727,7 @@ export async function unpackPdfForReader(fileBytes, externalChanged, PDFLib, opt
       const pvBaseLen = pvBaseLenObj.asNumber();
       const pvXRef = pvXRefObj.asNumber();
       if (pvXRef !== index.lastXRefOffset) {
-        // Another PDF editor modified or appended to this file after Moon Reader's last save
+        // Another PDF editor modified or appended to this file after Noor Read's last save
         return { packed: false, enc: false, externalChanged: true, canIncremental: true, index };
       }
       if (!Number.isSafeInteger(pvBaseLen) || pvBaseLen < 8 || pvBaseLen > fileBytes.length || toLatin1(fileBytes.subarray(0, 5)) !== '%PDF-') {
@@ -737,7 +737,7 @@ export async function unpackPdfForReader(fileBytes, externalChanged, PDFLib, opt
       const stateStream = await index.resolve(pvStateRef);
       const parsedItems = await decodePrivateJsonStream(itemsStream, maxJsonBytes, 'annotation metadata', PDFLib);
       const checked = sanitizeAnnotations(parsedItems);
-      const parsedState = await decodePrivateJsonStream(stateStream, MAX_STATE_JSON_BYTES, 'Moon Reader state', PDFLib);
+      const parsedState = await decodePrivateJsonStream(stateStream, MAX_STATE_JSON_BYTES, 'Noor Read state', PDFLib);
       const pvState = sanitizeIncrementalState(parsedState, index.size);
 
       // Verify state object refs don't collide with core PDF objects
@@ -772,7 +772,7 @@ export async function unpackPdfForReader(fileBytes, externalChanged, PDFLib, opt
       };
     }
 
-    // Legacy Moon Reader PVOrig + PVItems format
+    // Legacy Noor Read PVOrig + PVItems format
     if (pvOrigRef && pvItemsRef) {
       const origStream = await index.resolve(pvOrigRef);
       const itemsStream = await index.resolve(pvItemsRef);
@@ -807,7 +807,7 @@ export async function unpackPdfForReader(fileBytes, externalChanged, PDFLib, opt
 
     return { packed: false, format: 'plain', enc: false, canIncremental: true, index };
   } catch (e) {
-    console.warn('Moon Reader metadata was invalid; using the visible PDF instead.', e);
+    console.warn('Noor Read metadata was invalid; using the visible PDF instead.', e);
     return { packed: false, enc: false, invalidMetadata: true, canIncremental: true, index };
   }
 }

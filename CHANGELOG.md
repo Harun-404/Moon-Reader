@@ -1,6 +1,6 @@
 # Changelog
 
-All notable Moon Reader changes, newest first. This file replaces the ~20
+All notable Noor Read changes, newest first. This file replaces the ~20
 separate `FIXES-v*.md` files (root and `docs/`) and `docs/CODE-REVIEW-v1.31.md`,
 which described the same history one release at a time.
 
@@ -9,6 +9,19 @@ Versions 1.25–2.5 predate the Electron rewrite: the app was then a PowerShell
 Version 3.0 replaced that with the current Electron app (`main.js`, `preload.js`,
 `src/*.js`). Their fixes are kept here for history even though the underlying
 file (`server.ps1`) no longer exists.
+
+## 5.13.2
+
+- **Security:** updated `semver` (ships with the updater) and the build-only `tar`, `minimatch` and `plist` to patched versions through `overrides` in `package.json`.
+
+## 5.13.1
+
+- Finished the rename to Noor Read in the changelog and developer notes. No app behaviour changes.
+
+## 5.13.0
+
+- **Renamed:** The app is now called Noor Read (window titles, installer, file type, update source). Library, settings and saved marks stay where they were.
+- **Upgrading:** the installer replaces the old app. Windows may ask you to pick Noor Read as the default PDF app again.
 
 ## 5.12.0
 
@@ -166,7 +179,7 @@ file (`server.ps1`) no longer exists.
 ## 5.2.0
 
 - **Faster start and first-time actions** (first launch, first PDF, first bookshelf): the server keeps its port between launches and lets the browser cache the app's files (revalidated with ETags), so pdf.js and the page script are no longer downloaded and compiled from scratch every launch; the 170 KB page script moved out of `index.html` into `app.mjs` so it can be code-cached, pdf-lib no longer blocks the first paint, and the big modules are preloaded. pdf.js's parsing worker now starts at launch, in parallel with reading the file, and one render worker is warmed up while the bookshelf is showing. A PDF now starts with one render worker and the rest join once page 1 is on screen, instead of all (up to 8) starting at once. Tabs restored at launch load only when you click them, not all together. Listing the library no longer makes two blocking disk checks per book on the main thread (a big library, or a book on a slow or disconnected drive, froze the whole app). Covers are no longer re-rendered and re-uploaded on every open, and the dictionary connection is opened after start-up instead of during it.
-- **Closing the last tab no longer quits:** closing every tab (tab X, middle-click or Ctrl+W) now leaves Moon Reader open on the bookshelf, in an empty Library tab. The window's own close button still quits. Closing that empty bookshelf tab does nothing.
+- **Closing the last tab no longer quits:** closing every tab (tab X, middle-click or Ctrl+W) now leaves Noor Read open on the bookshelf, in an empty Library tab. The window's own close button still quits. Closing that empty bookshelf tab does nothing.
 - **Pin is reliable:** pin/unpin from the toolbar, a cover's star, Select > Pin, right-click and drop-on-Pinned now share one queue, so the last click always wins. A library refresh that was already on its way (window focus, tab switch) can no longer undo a click, a failed save is retried before the pin is reverted, and the toolbar Pin waits briefly for a just-opened PDF to reach the shelf instead of failing. The library file write also retries when Windows/antivirus holds it for a moment.
 - **Smooth PDF -> bookshelf animation:** the shelf is now fully built *before* it slides in (it used to fetch the library and rebuild every card while sliding, which dropped frames). Unchanged shelves are not rebuilt at all, so covers no longer flicker. The staggered per-card entrance was removed, the reader gets a temporary GPU layer only while the slide runs, and the UI sounds are decoded at idle so the first whoosh no longer hitches.
 
@@ -258,7 +271,7 @@ Speed and smoothness take priority over memory use; image quality is unchanged.
 - Windows: one process, one window per PDF; a second launch of the same file is handed to the running process.
 - The page runs sandboxed (`contextIsolation`, no Node), permissions denied, navigation blocked; the API server checks a per-window token **and** the Host header (DNS-rebinding guard). CSP unchanged from before.
 - Removed Settings > System > Browser (browser choice, custom .exe, "Hide Edge's selection bar") and its JS. `/api/browsers` and `/api/checkbrowser` kept as stubs so old settings files don't break.
-- Drop handling asks the shell for the dropped file's real path (`window.moonReader.pathForFile`) and calls `/api/locate?path=`; falls back to `/api/drop` without a path.
+- Drop handling asks the shell for the dropped file's real path (`window.noorRead.pathForFile`) and calls `/api/locate?path=`; falls back to `/api/drop` without a path.
 - A full save re-checks the file's revision right before the atomic swap (Node cannot hold a share-mode handle across the check and the write the way the old PowerShell code did, so this narrows, rather than closes, that race). An incremental (append) save checks size and revision, appends, then re-hashes, as before.
 - Request bodies over 1 GB (PDF) or 32 MB (settings, thumbnails) are refused. The version shown in the app comes from `package.json`.
 
@@ -280,11 +293,11 @@ Settings regrouped into four tabs (Reading, Definitions, Bookshelf, System) with
 
 ## 2.2 — slow open, and double-clicking one PDF opened several windows
 
-**Root cause:** every launch started its own PowerShell server + browser window with nothing checking whether the same PDF was already open; a second launch waited up to 3 s on the first window's per-document mutex and then failed to save ("already open in another window"). **Fix:** a named mutex per file (`Local\MoonReaderLaunch-<id>`) held for the process's life, checked before any slow startup work; a window already showing that PDF (`Local\MoonReaderDoc-<id>`) also short-circuits a new launch; the native launcher (`launcher.cs`) does the same check before even starting PowerShell. Hashing/locking/shelf-update work now runs right after `Start-Process`, while the browser window is still starting, for a faster first paint. Opening a different PDF, or the app with no file, still starts a normal new window; a crashed window that left a hidden process blocks reopening that PDF until the process ends.
+**Root cause:** every launch started its own PowerShell server + browser window with nothing checking whether the same PDF was already open; a second launch waited up to 3 s on the first window's per-document mutex and then failed to save ("already open in another window"). **Fix:** a named mutex per file (`Local\NoorReadLaunch-<id>`) held for the process's life, checked before any slow startup work; a window already showing that PDF (`Local\NoorReadDoc-<id>`) also short-circuits a new launch; the native launcher (`launcher.cs`) does the same check before even starting PowerShell. Hashing/locking/shelf-update work now runs right after `Start-Process`, while the browser window is still starting, for a faster first paint. Opening a different PDF, or the app with no file, still starts a normal new window; a crashed window that left a hidden process blocks reopening that PDF until the process ends.
 
 ## 2.1 — PDF text showed as boxes / wrong characters
 
-**Root cause:** since 1.37, pages are drawn by `render-worker.js` (a Web Worker with `OffscreenCanvas`); a worker has no `document`, so pdf.js could not register embedded fonts there (`FontFace`/`@font-face` needs a document) — every PDF with embedded fonts rendered missing/wrong glyphs with no logged error. **Fix:** `render-worker.js` passes `disableFontFace: true` to `getDocument()`, so pdf.js draws glyph outlines directly instead of loading font files; verified against a Chromium-generated PDF with embedded subset fonts. (Unrelated: the `save refused (409): already open in another Moon Reader window` message is the per-file lock working as designed.)
+**Root cause:** since 1.37, pages are drawn by `render-worker.js` (a Web Worker with `OffscreenCanvas`); a worker has no `document`, so pdf.js could not register embedded fonts there (`FontFace`/`@font-face` needs a document) — every PDF with embedded fonts rendered missing/wrong glyphs with no logged error. **Fix:** `render-worker.js` passes `disableFontFace: true` to `getDocument()`, so pdf.js draws glyph outlines directly instead of loading font files; verified against a Chromium-generated PDF with embedded subset fonts. (Unrelated: the `save refused (409): already open in another Noor Read window` message is the per-file lock working as designed.)
 
 ## 1.39 — autosave stopped firing after the first zoom
 
@@ -318,11 +331,11 @@ Activity log limit raised to ~50 MB per run (44 MB full log + 5 MB crash file). 
 
 ## 1.34 — activity log on by default
 
-Moon Reader now records clicks, keys, pointer moves (sampled), scrolls, zooms, drawing, renders, saves, server requests, errors and a 30 s heartbeat from startup (typed text is never recorded). The Activity log setting applies on next launch (new setting key, so the previous off-by-default choice no longer applies). Events queue in memory and are sent to the server in small batches every 1.5 s off the drawing path; pointer moves are throttled (150 ms hover, 40 ms drawing). The log no longer silently stops at 25 MB (see 1.35 for the final size rule). Settings > Export log flushes pending events and joins this run's server + activity logs into one `MoonReader-log-<date>.txt` on the Desktop.
+Noor Read now records clicks, keys, pointer moves (sampled), scrolls, zooms, drawing, renders, saves, server requests, errors and a 30 s heartbeat from startup (typed text is never recorded). The Activity log setting applies on next launch (new setting key, so the previous off-by-default choice no longer applies). Events queue in memory and are sent to the server in small batches every 1.5 s off the drawing path; pointer moves are throttled (150 ms hover, 40 ms drawing). The log no longer silently stops at 25 MB (see 1.35 for the final size rule). Settings > Export log flushes pending events and joins this run's server + activity logs into one `NoorRead-log-<date>.txt` on the Desktop.
 
 ## 1.33
 
-Tool shortcuts (Ctrl+1..5) renumbered to match toolbar order (Highlight, Freehand highlighter, Pen, Text, Eraser; was Highlight, Pen, Text, Eraser, Freehand); tooltips updated. Letter-key shortcuts (H, M, P, T, E) were already correct. Uninstall no longer asks "Remove Moon Reader Data?" — it always keeps user data; use *Clear everything* in Settings to delete it.
+Tool shortcuts (Ctrl+1..5) renumbered to match toolbar order (Highlight, Freehand highlighter, Pen, Text, Eraser; was Highlight, Pen, Text, Eraser, Freehand); tooltips updated. Letter-key shortcuts (H, M, P, T, E) were already correct. Uninstall no longer asks "Remove Noor Read Data?" — it always keeps user data; use *Clear everything* in Settings to delete it.
 
 ## 1.32 — slow PDF open
 
@@ -330,7 +343,7 @@ Scope: large PDFs took too long to open; four stacked causes were found, two fix
 
 Unrelated fix in this pass: tool shortcuts had started at Ctrl+2 (no Ctrl+1 binding existed); renumbered so the first tool is Ctrl+1, including fixing a pre-existing tooltip typo (Text showed "P" instead of "T"); the freehand-highlighter shortcut in the README updated from Ctrl+6 to Ctrl+5.
 
-Not fixed, and why: a byte-scan pre-check to skip `unpack()`'s full pdf-lib parse of every opened PDF was considered but not implemented — pdf-lib's `useObjectStreams: true` default means `/PVOrig`/`/PVItems` end up compressed inside an `ObjStm` and never appear as literal bytes, so the shortcut would silently skip restoring a user's own saved highlights on some files (confirmed by a disposable test build and `strings` inspection). The extra pdf-lib parse of the *inner* PDF in `isEnc()` (only on documents Moon Reader previously saved) was also left alone for the same reason. Cold browser/profile startup on every "Open with" launch is unrelated to the PDF itself and not addressable by a startup-script change alone.
+Not fixed, and why: a byte-scan pre-check to skip `unpack()`'s full pdf-lib parse of every opened PDF was considered but not implemented — pdf-lib's `useObjectStreams: true` default means `/PVOrig`/`/PVItems` end up compressed inside an `ObjStm` and never appear as literal bytes, so the shortcut would silently skip restoring a user's own saved highlights on some files (confirmed by a disposable test build and `strings` inspection). The extra pdf-lib parse of the *inner* PDF in `isEnc()` (only on documents Noor Read previously saved) was also left alone for the same reason. Cold browser/profile startup on every "Open with" launch is unrelated to the PDF itself and not addressable by a startup-script change alone.
 
 ## 1.31 — Firefox shutdown, external-edit protection, annotation validation, hardening
 
@@ -342,7 +355,7 @@ Addresses the items named in the v1.30 review summary (H1, H2, M1, M3, M11, the 
 - **Diagnostics (M3):** per-process server logs under `%APPDATA%\PDFViewer\logs` (startup, browser launch/shutdown, request errors, save failures, unhandled errors), pruned at startup (age/size limits).
 - **Automatic updates (M11):** the unsigned download-and-replace updater is disabled outright (`Update-App` always returns false and only logs that updates are off); `app/update.json` sets `enabled: false` and clears the placeholder repository. A signed-update verifier is still needed before this can safely come back.
 - **First-run guide:** no longer force-opens the Settings panel as a side effect of showing itself.
-- **Uninstaller:** keeps user data by default with a separate opt-in confirmation to delete it; cleanup waits for Moon Reader server processes to exit and skips (and logs why) if that can't be confirmed.
+- **Uninstaller:** keeps user data by default with a separate opt-in confirmation to delete it; cleanup waits for Noor Read server processes to exit and skips (and logs why) if that can't be confirmed.
 
 All of the above were confirmed against source and are test-covered by the Node suite where it applies (annotation validation, bounded decompression incl. expansion-limit rejection, pdf-lib round-trip of the real `PVOrig`/`PVItems` streams, syntax checks); none of it was runtime-verified on Windows/Firefox/Acrobat at the time, and the original report's full 25-item list was never supplied, so only the named items above were checked.
 
@@ -369,7 +382,7 @@ The server now quits ~6 s after the window closes (once it has seen the profile'
 - `library.json`: a named mutex around every read-modify-write, a per-process temp file, retried reads, and no write-back when the list couldn't be read; unparsable content is kept as `library.json.corrupt` instead of being overwritten.
 - `lockOpen()` guard so only one open can run at a time (shelf click, Open dialog, drop, startup); `pickFile` now awaits `openCurrent`.
 - Auto-update copies `version.txt` last, so an interrupted update retries on the next launch.
-- Setup appends "Moon Reader" to a non-empty folder that isn't an existing install (including drive roots); Uninstall removes only Moon Reader's own files, then `rmdir` (which fails harmlessly if other files remain).
+- Setup appends "Noor Read" to a non-empty folder that isn't an existing install (including drive roots); Uninstall removes only Noor Read's own files, then `rmdir` (which fails harmlessly if other files remain).
 - Removes the Edge `QuickSearchShowMiniMenu` policy value (and the key if it ends up empty) on uninstall.
 - The previous pdf.js document is `destroy()`ed after the new one is committed (and a failed new one is destroyed too).
 - Not changed: `'transferFromImageBitmap' in CanvasRenderingContext2D.prototype` is always false, so off-thread rendering never ran at this point; fixing that check alone would have turned on a code path that had never executed (this was later addressed properly in 1.37/1.38).

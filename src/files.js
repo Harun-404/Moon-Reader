@@ -32,7 +32,7 @@ async function swapFile(tmp, dest) {
   if (!fs.existsSync(dest)) { await fsp.rename(tmp, dest); return; }
   try { await fsp.rename(tmp, dest); return; } catch {}   // atomic replace (MoveFileEx REPLACE_EXISTING on Windows)
   if (!fs.existsSync(dest)) { await fsp.rename(tmp, dest); return; }
-  const aside = `${dest}.mr-old-${crypto.randomBytes(4).toString('hex')}`;
+  const aside = `${dest}.nr-old-${crypto.randomBytes(4).toString('hex')}`;
   await fsp.rename(dest, aside);
   try { await fsp.rename(tmp, dest); }
   catch (why) {

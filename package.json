@@ -1,10 +1,10 @@
 {
-  "name": "moon-reader",
-  "productName": "Moon Reader",
-  "version": "5.12.0",
+  "name": "noor-read",
+  "productName": "Noor Read",
+  "version": "5.13.2",
   "description": "PDF reader for Windows: highlight, pen, text notes, dark reading mode, autosave.",
   "main": "main.js",
-  "author": "Moon Reader",
+  "author": "Noor Read",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "engines": {
@@ -23,9 +23,9 @@
     "electron-builder": "^26.12.1"
   },
   "build": {
-    "appId": "com.moonreader.app",
-    "productName": "Moon Reader",
-    "copyright": "Moon Reader",
+    "appId": "com.noorread.app",
+    "productName": "Noor Read",
+    "copyright": "Noor Read",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -58,21 +58,28 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Moon Reader",
+      "shortcutName": "Noor Read",
       "deleteAppDataOnUninstall": false,
       "runAfterFinish": true,
-      "artifactName": "Moon-Reader-Setup-${version}.${ext}",
-      "include": "build/installer.nsh"
+      "artifactName": "Noor-Read-Setup-${version}.${ext}",
+      "include": "build/installer.nsh",
+      "guid": "289f28be-244f-5d42-92df-3f9204a923e0"
     },
     "publish": [
       {
         "provider": "github",
         "owner": "Harun-404",
-        "repo": "Moon-Reader"
+        "repo": "Noor-Read"
       }
     ]
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
+  },
+  "overrides": {
+    "tar": "8.1.6",
+    "minimatch@>=9": "11.0.12",
+    "plist": "5.1.3",
+    "semver@~7.7.3": "7.8.6"
   }
 }

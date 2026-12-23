@@ -114,7 +114,7 @@ test('classic xref incremental save: appends small delta, preserves base prefix,
   assert.ok(s2P0.opsFnCount > basePdfJsP0.opsFnCount, 'Page 0 must include drawn annotations');
   assert.equal(s2P1.opsFnCount, basePdfJsP1.opsFnCount, 'Page 1 must stay untouched');
 
-  // Reopen in Moon Reader -> recovers exact original bytes + annotations!
+  // Reopen in Noor Read -> recovers exact original bytes + annotations!
   const reopened = await unpackPdfForReader(afterSave2, false, PDFLib);
   assert.equal(reopened.packed, true);
   assert.equal(reopened.format, 'incremental');

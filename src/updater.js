@@ -13,9 +13,9 @@ function createUpdater({ autoUpdater, dialog, BrowserWindow, log, giveUpMs = 600
     if (asked) return;
     asked = true;
     const options = {
-      type: 'info', title: 'Moon Reader', buttons: ['Restart now', 'Later'], defaultId: 0, cancelId: 1, noLink: true,
-      message: `Moon Reader ${info.version} is ready.`,
-      detail: 'Restart to finish updating. If you choose Later, it installs when you close Moon Reader.',
+      type: 'info', title: 'Noor Read', buttons: ['Restart now', 'Later'], defaultId: 0, cancelId: 1, noLink: true,
+      message: `Noor Read ${info.version} is ready.`,
+      detail: 'Restart to finish updating. If you choose Later, it installs when you close Noor Read.',
     };
     const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows().find((w) => w.isVisible());
     const { response } = await (win ? dialog.showMessageBox(win, options) : dialog.showMessageBox(options));
@@ -37,7 +37,7 @@ function createUpdater({ autoUpdater, dialog, BrowserWindow, log, giveUpMs = 600
     install() {
       if (!restarting) return false;
       clearTimeout(timer);
-      autoUpdater.quitAndInstall(true, true);   // silent installer, then start Moon Reader again
+      autoUpdater.quitAndInstall(true, true);   // silent installer, then start Noor Read again
       return true;
     },
   };

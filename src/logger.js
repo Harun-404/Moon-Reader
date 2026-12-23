@@ -19,7 +19,7 @@ function stamp(d = new Date(), withDate = true) {
 function extractCrashCases(mainPath, crashPath) {
   const lines = fs.readFileSync(mainPath, 'utf8').split('\n');
   const out = [];
-  if (!fs.existsSync(crashPath)) out.push(`===== Moon Reader crash cases: every error with ${CTX} lines before and after, kept when the activity log was cleared =====`);
+  if (!fs.existsSync(crashPath)) out.push(`===== Noor Read crash cases: every error with ${CTX} lines before and after, kept when the activity log was cleared =====`);
   let cases = 0, gap = true, after = 0, ring = [];
   for (const line of lines) {
     if (isCrashLine(line)) {
